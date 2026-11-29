@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{padding:0 0 env(safe-area-inset-bottom)}
-header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px 0}
+header{background:var(--bg);padding:12px 16px 0}
 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 h1{font-size:18px;margin:0;flex:1;min-width:140px}
 h1 small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
@@ -22,7 +22,7 @@ h1 small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
 button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--card2);color:var(--text);cursor:pointer}
 button.primary{background:var(--accent);color:#fff;font-weight:600}
 button:disabled{opacity:.45;cursor:default}
-nav{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+nav{display:flex;gap:4px;margin-top:10px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:0 16px}
 nav button{background:none;border-radius:0;padding:10px 12px;color:var(--muted);border-bottom:2px solid transparent}
 nav button.sel{color:var(--text);border-bottom-color:var(--accent)}
 main{padding:14px 16px 40px;max-width:900px;margin:0 auto}
@@ -70,27 +70,59 @@ th{color:var(--muted);font-weight:600}
 #log{font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:60vh;overflow:auto;color:#b9c0cc}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 #banner{display:none;margin:0 16px 10px;padding:10px 12px;border-radius:10px;background:#3a1418;color:#ffd5d9}
+select,input{font:inherit;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
+.modebar{display:flex;align-items:center;gap:8px;margin-top:10px}
+.modebar label{font-size:13px;color:var(--muted);white-space:nowrap}
+.modebar select{flex:1;max-width:320px;font-weight:600}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.form label.chk,.eye label{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--text)}
+.chk input,.eye input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
+.find{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.find:first-child{border-top:0}
+.find .ic{flex:none;width:22px;text-align:center;font-weight:700}
+.find.ok .ic{color:var(--ok)}.find.caution .ic{color:var(--caution)}.find.warn .ic{color:var(--warn)}.find.info .ic{color:var(--info)}.find.wait .ic{color:var(--muted)}
+.find p{margin:2px 0 0;color:#cfd3da;font-size:13.5px}
+.find.wait b{color:var(--muted);font-weight:500}
+.verdict{font-size:18px;font-weight:700;margin-bottom:4px}
+.verdict.ok{color:var(--ok)}.verdict.caution{color:var(--caution)}.verdict.warn{color:var(--warn)}
+.mi{padding:9px 0;border-top:1px solid var(--line)}.mi:first-child{border-top:0}
+.mi .h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.mi .h b{flex:1;min-width:140px}
+.mi .c{white-space:nowrap;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--line);color:var(--muted);white-space:nowrap}
+.badge.now{background:#3a1418;color:#ffb3ba}.badge.soon{background:#3a2a0e;color:#ffd08a}.badge.find{background:#0f2a44;color:#a9d1fb}.badge.check{background:#24303f;color:#c9d6e6}
+.eye{display:grid;gap:8px}
+.eye label{align-items:flex-start;line-height:1.35}
+.eye small{display:block;color:var(--muted);font-size:12.5px}
+.steps{margin:0;padding-left:20px}.steps li{margin:3px 0}
+.saved{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.saved:first-child{border-top:0}.saved div{flex:1}
+.saved button{padding:6px 10px;font-size:13px}
+[hidden]{display:none!important}
 @media (max-width:420px){.tile .v{font-size:21px}}
 </style>
 </head>
 <body>
 <header>
   <div class="top">
-    <h1>Mazda3 Health<small>2015 SkyActiv-G · OBD-II</small></h1>
+    <h1><span id="appTitle">Mazda3 Health</span><small id="appSub">2015 SkyActiv-G · OBD-II</small></h1>
     <span id="status" class="pill">Not connected</span>
   </div>
+  <div class="modebar"><label for="mode">Using it for</label>
+    <select id="mode"><option value="mine">My Mazda3 (health check)</option><option value="buy">Checking a car to buy</option></select></div>
   <div class="row">
     <button id="btnConnect" class="primary">Connect reader</button>
     <button id="btnDemo">Demo car</button>
     <button id="btnStop" disabled>Disconnect</button>
   </div>
+</header>
   <nav>
+    <button data-tab="buy" hidden>Buyer report</button>
     <button data-tab="live" class="sel">Now</button>
     <button data-tab="codes">Fault codes</button>
-    <button data-tab="trends">Trends</button>
+    <button data-tab="trends" data-mode="mine">Trends</button>
     <button data-tab="log">Reader log</button>
   </nav>
-</header>
 <div id="banner"></div>
 <main>
   <section id="tab-live" class="tab sel">
@@ -100,6 +132,36 @@ th{color:var(--muted);font-weight:600}
     <div class="card"><h2>Warnings</h2><div id="alerts"><div class="muted small">No warnings.</div></div></div>
     <div class="card"><h2>Live readings</h2><p class="small muted" style="margin:0 0 10px">Under each reading: the normal range for this car, then <span style="color:var(--ok)">✓ Normal</span>, <span style="color:var(--caution)">⚠ keep an eye on it</span> or <span style="color:var(--warn)">⚠ get it checked</span>. ℹ means it is normal for right now (for example while warming up).</p><div id="tiles" class="grid"></div></div>
     <div class="card"><h2>This trip</h2><div id="trip" class="grid"></div></div>
+  </section>
+
+  <section id="tab-buy" class="tab">
+    <div class="card"><h2>How to check a car</h2>
+      <ol class="small steps">
+        <li>Ask the seller <b>not to start the car before you arrive</b>. A cold start shows problems a warm engine hides.</li>
+        <li>Plug the reader in with the engine off, tap <b>Connect reader</b>, then turn the ignition on (this tests the battery).</li>
+        <li>Start the engine and let it idle for 2–3 minutes. Listen for rattles; look for smoke from the exhaust.</li>
+        <li>Test drive for at least 15 minutes, including some 80–100 km/h driving, keeping the phone screen on.</li>
+        <li>Finish with 2 minutes of idling while warm, then read the verdict below and tap <b>Save this check</b>.</li>
+      </ol>
+      <p class="small muted">Works on most petrol cars from 2006 and diesels from 2007. It reads only; it never clears codes.</p></div>
+    <div class="card"><h2>Verdict</h2><div id="buyVerdict"></div><div id="buyFindings"></div></div>
+    <div class="card"><h2>The car</h2>
+      <div class="form">
+        <label>Make and model<input id="f-name" placeholder="e.g. Toyota Corolla" autocomplete="off"></label>
+        <label>Year<input id="f-year" type="number" inputmode="numeric" placeholder="e.g. 2016"></label>
+        <label>Kilometres on the dash<input id="f-km" type="number" inputmode="numeric" placeholder="e.g. 120000"></label>
+        <label>Asking price (A$)<input id="f-price" type="number" inputmode="numeric" placeholder="optional"></label>
+        <label>Fuel<select id="f-fuel"><option value="petrol">Petrol</option><option value="diesel">Diesel</option><option value="hybrid">Hybrid</option></select></label>
+        <label>Gearbox<select id="f-gear"><option value="auto">Automatic</option><option value="cvt">CVT automatic</option><option value="manual">Manual</option><option value="unsure">Not sure</option></select></label>
+        <label>Timing belt or chain<select id="f-timing"><option value="unsure">Not sure</option><option value="chain">Chain</option><option value="belt">Belt</option></select></label>
+        <label class="chk"><input id="f-history" type="checkbox"> Has service book and receipts</label>
+      </div></div>
+    <div class="card"><h2>Expected maintenance after buying</h2><div id="buyMaint" class="small muted">Enter the year and kilometres above.</div></div>
+    <div class="card"><h2>Check by eye (the reader can't see these)</h2><div id="buyEye" class="eye"></div></div>
+    <div class="card"><h2>Saved checks</h2>
+      <div class="row" style="margin:0 0 8px"><button id="btnSaveCheck" class="primary">Save this check</button><button id="btnNewCheck">Start a new car</button></div>
+      <div id="buySaved" class="small"></div>
+      <p class="muted small">Saved only in this browser on this device.</p></div>
   </section>
 
   <section id="tab-codes" class="tab">
@@ -195,24 +257,25 @@ class BleLink {
 
 // ---------- demo car (simulated 2015 Mazda3 2.0 petrol) ----------
 class SimLink {
-  constructor() { this.name = 'Demo car (simulated)'; this.t0 = now(); }
+  constructor(used) { this.used = !!used; this.name = used ? 'Demo used car (simulated)' : 'Demo car (simulated)'; this.t0 = now(); }
   async open() { await sleep(300); }
   close() {}
   t() { return (now() - this.t0) / 1000; }
   car() {
     const t = this.t(), on = t >= 3, run = t >= 6;
-    const coolant = run ? Math.min(91, 18 + (t - 6) * 1.0) : 18;
+    const u = this.used, start = u ? 78 : 18;
+    const coolant = run ? Math.min(91, start + (t - 6) * 1.0) : start;
     const warm = coolant >= 75;
     const drive = run && t > 20;
-    const speed = drive ? Math.max(0, Math.round(45 + 35 * Math.sin((t - 20) / 15))) : 0;
-    const rpm = !run ? 0 : speed > 0 ? 1200 + speed * 22 + Math.random() * 60 : (warm ? 680 : 1050) + Math.random() * 30;
+    const speed = drive ? Math.max(0, Math.round((u ? 30 : 45) + (u ? 45 : 35) * Math.sin((t - 20) / 15))) : 0;
+    const rpm = !run ? 0 : speed > 0 ? 1200 + speed * 22 + Math.random() * 60 : u ? 700 + Math.random() * 200 : (warm ? 680 : 1050) + Math.random() * 30;
     return { on, run, coolant, warm, speed, rpm,
       load: run ? (speed > 0 ? 28 + speed / 4 : 18) : 0,
       stft: run ? (Math.random() * 6 - 3) : 0,
-      ltft: warm ? 11.7 : 3.1,
+      ltft: u ? 6.4 : warm ? 11.7 : 3.1,
       throttle: run ? (speed > 0 ? 12 + speed / 8 : 3) : 0,
       iat: 24, ambient: 17, fuel: 62, maf: run ? 2.6 + speed / 12 : 0,
-      volts: !on ? 12.31 : !run ? 12.05 : 14.25 + Math.random() * 0.1 };
+      volts: !on ? (u ? 12.52 : 12.31) : !run ? (u ? 9.9 : 12.05) : 14.25 + Math.random() * 0.1 };
   }
   sf(hdr, bytes) {
     const b = [bytes.length, ...bytes];
@@ -230,19 +293,25 @@ class SimLink {
       return 'OK';
     }
     if (!c.on) return 'NO DATA';
-    const supported = [0x01,0x04,0x05,0x06,0x07,0x0B,0x0C,0x0D,0x0E,0x0F,0x10,0x11,0x1F,0x20,0x21,0x2F,0x31,0x33,0x40,0x42,0x46];
+    const supported = [0x01,0x04,0x05,0x06,0x07,0x0B,0x0C,0x0D,0x0E,0x0F,0x10,0x11,0x1F,0x20,0x21,0x2F,0x31,0x33,0x40,0x42,0x46,
+      ...(this.used ? [0x30, 0x4E, 0x60, 0x80, 0xA0, 0xA6] : [])];
     const bitmap = base => { let v = 0; for (const p of supported) if (p > base && p <= base + 32) v |= 1 << (32 - (p - base)); v >>>= 0; return [v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]; };
     const ecm = bytes => this.sf('7E8', bytes);
     if (cmd === '03') return ecm([0x43, 0x00]) + '\r' + this.sf('7E9', [0x43, 0x00]);
-    if (cmd === '07') return (c.warm && this.t() > 60 ? ecm([0x47, 0x01, 0x01, 0x71]) : ecm([0x47, 0x00])) + '\r' + this.sf('7E9', [0x47, 0x00]);
+    if (cmd === '07') return (this.used ? (this.t() > 40 ? ecm([0x47, 0x01, 0x04, 0x20]) : ecm([0x47, 0x00]))
+      : c.warm && this.t() > 60 ? ecm([0x47, 0x01, 0x01, 0x71]) : ecm([0x47, 0x00])) + '\r' + this.sf('7E9', [0x47, 0x00]);
+    if (cmd === '0902') {
+      const d = [0x49, 0x02, 0x01, ...[...(this.used ? 'JTDBR3FE00J012345' : 'JMZBM10F000123456')].map(ch => ch.charCodeAt(0))];
+      return ['7E8 10 14 ' + d.slice(0, 6).map(h2).join(' '), '7E8 21 ' + d.slice(6, 13).map(h2).join(' '), '7E8 22 ' + d.slice(13, 20).map(h2).join(' ')].join('\r');
+    }
     if (cmd === '0A') return ecm([0x4A, 0x00]);
     if (!cmd.startsWith('01') || cmd.length !== 4) return '?';
     const pid = parseInt(cmd.slice(2), 16);
     const r = data => ecm([0x41, pid, ...data]);
     const w = v => [(v >> 8) & 255, v & 255];
     switch (pid) {
-      case 0x00: case 0x20: case 0x40: return r(bitmap(pid)) + (pid === 0 ? '\r' + this.sf('7E9', [0x41, 0x00, 0x80, 0, 0, 0]) : '');
-      case 0x01: return r([0x00, 0x07, 0x65, 0x04]);
+      case 0x00: case 0x20: case 0x40: case 0x60: case 0x80: case 0xA0: return r(bitmap(pid)) + (pid === 0 ? '\r' + this.sf('7E9', [0x41, 0x00, 0x80, 0, 0, 0]) : '');
+      case 0x01: return r([0x00, 0x07, 0x65, this.used ? 0x05 : 0x04]);
       case 0x04: return r([Math.round(c.load * 255 / 100)]);
       case 0x05: return r([Math.round(c.coolant + 40)]);
       case 0x06: return r([Math.round(c.stft * 128 / 100 + 128)]);
@@ -257,7 +326,10 @@ class SimLink {
       case 0x1F: return r(w(Math.round(Math.max(0, this.t() - 6))));
       case 0x21: return r(w(0));
       case 0x2F: return r([Math.round(c.fuel * 255 / 100)]);
-      case 0x31: return r(w(1840));
+      case 0x31: return r(w(this.used ? 38 : 1840));
+      case 0x30: return r([3]);
+      case 0x4E: return r(w(95));
+      case 0xA6: { const o = 1482314; return r([o >>> 24, (o >>> 16) & 255, (o >>> 8) & 255, o & 255]); }
       case 0x33: return r([101]);
       case 0x42: return r(w(Math.round(c.volts * 1000)));
       case 0x46: return r([c.ambient + 40]);
@@ -331,10 +403,13 @@ const PIDS = {
   0x1F: { key: 'runtime', name: 'Engine run time', unit: 's', f: d => d[0] * 256 + d[1] },
   0x31: { key: 'distClear', name: 'Distance since codes cleared', unit: 'km', f: d => d[0] * 256 + d[1] },
   0x21: { key: 'distMil', name: 'Distance with check-engine light on', unit: 'km', f: d => d[0] * 256 + d[1] },
+  0x30: { key: 'warmups', name: 'Warm-ups since codes cleared', unit: '', f: d => d[0] },
+  0x4E: { key: 'timeClear', name: 'Time since codes cleared', unit: 'min', f: d => d[0] * 256 + d[1] },
+  0xA6: { key: 'odo', name: 'Odometer (engine computer)', unit: 'km', f: d => (((d[0] << 24) | (d[1] << 16) | (d[2] << 8) | d[3]) >>> 0) / 10 },
 };
 const FAST = [0x0C, 0x0D, 0x05, 0x04, 0x06, 0x07, 0x11];
 const SLOW = [0x42, 0x0F, 0x10, 0x2F, 0x46, 0x5C, 0x0B, 0x0E];
-const RARE = [0x1F, 0x31, 0x21];
+const RARE = [0x1F, 0x31, 0x21, 0x30, 0x4E, 0xA6];
 
 function decodeDtcs(d) {
   let b = d.slice(1);
@@ -503,7 +578,7 @@ function describe(code) {
   const d = DTC[code];
   if (d) return { text: d[0], sev: d[1], advice: d[2] };
   const area = (AREA.find(([re]) => re.test(code)) || [null, 'Unknown area'])[1];
-  return { text: area + ' (no description built in)', sev: 2, advice: 'Search this code together with "Mazda3 2015" for details, or ask a mechanic.' };
+  return { text: area + ' (no description built in)', sev: 2, advice: `Search this code together with "${state.mode === 'buy' ? (carDetails().name || 'the make and model') : 'Mazda3 2015'}" for details, or ask a mechanic.` };
 }
 
 // ---------- state ----------
@@ -511,7 +586,7 @@ const state = {
   link: null, demo: false, polling: false, carOnline: false,
   supported: new Set(), live: {}, voltSamples: [],
   status: null, codes: { stored: [], pending: [], perm: [] }, codesRead: false,
-  alerts: new Map(), trip: null,
+  alerts: new Map(), trip: null, vin: undefined, mode: 'mine',
 };
 let wakeLock = null;
 
@@ -530,15 +605,15 @@ async function connect(demo) {
     banner('This browser cannot use Bluetooth. Open this page in Chrome on Android (or Chrome on a laptop) from its https:// address.');
     return;
   }
-  const link = demo ? new SimLink() : new BleLink();
+  const link = demo ? new SimLink(state.mode === 'buy') : new BleLink();
   setStatus('Connecting…');
   try { await link.open(); }
   catch (e) { setStatus('Not connected'); if (e.name !== 'NotFoundError') banner('Could not connect: ' + e.message); return; }
   state.link = link; state.demo = demo;
   state.supported = new Set(); state.live = {}; state.alerts = new Map(); state.codes = { stored: [], pending: [], perm: [] };
-  state.codesRead = false; state.status = null; state.carOnline = false; state.voltSamples = [];
+  state.codesRead = false; state.status = null; state.carOnline = false; state.voltSamples = []; state.vin = undefined;
   setStatus(link.name, 'on');
-  $('#btnConnect').disabled = $('#btnDemo').disabled = true; $('#btnStop').disabled = false;
+  $('#btnConnect').disabled = $('#btnDemo').disabled = $('#mode').disabled = true; $('#btnStop').disabled = false;
   keepAwake();
   try {
     try { await elm('ATZ', 3000); } catch (e) {}
@@ -559,7 +634,7 @@ async function detectCar() {
     const v = ((bits[0] << 24) | (bits[1] << 16) | (bits[2] << 8) | bits[3]) >>> 0;
     for (let i = 0; i < 32; i++) if (v & (1 << (31 - i))) sup.add(base + i + 1);
     base += 0x20;
-    if (!sup.has(base) || base > 0x40) break;
+    if (!sup.has(base) || base > 0xC0) break;
     const next = pickEcm(await obd('01', base).catch(() => []));
     if (!next) break;
     bits = next.data.slice(2, 6);
@@ -595,6 +670,14 @@ async function readCodes() {
   for (const pid of RARE) if (state.supported.has(pid)) await readPid(pid);
 }
 
+async function readVin() {
+  const h = pickEcm(await obd('09', 0x02, 5000).catch(() => []));
+  if (!h) return null;
+  const s = String.fromCharCode(...h.data.slice(2).filter(b => b >= 0x30 && b <= 0x5A));
+  const m = s.match(/[A-HJ-NPR-Z0-9]{17}$/);
+  return m ? m[0] : null;
+}
+
 async function pollLoop() {
   state.polling = true;
   let lastSlow = 0, lastCodes = 0, lastProbe = 0;
@@ -613,6 +696,7 @@ async function pollLoop() {
         if (!running || now() - lastSlow > 5000) await readBattery();
         if (now() - lastSlow > 5000) { for (const pid of SLOW) if (state.supported.has(pid)) await readPid(pid); lastSlow = now(); }
         if (now() - lastCodes > 60000) { await readCodes(); lastCodes = now(); }
+        if (state.vin === undefined) state.vin = await readVin();
         if (state.live.rpm == null && state.live.speed == null && state.live.coolant == null) { state.carOnline = false; log('i', 'Car stopped answering'); }
       }
       updateTrip(); evaluate(); render();
@@ -633,7 +717,7 @@ function disconnect() {
   state.demo = false;
   try { wakeLock && wakeLock.release(); } catch (e) {}
   setStatus('Not connected');
-  $('#btnConnect').disabled = $('#btnDemo').disabled = false; $('#btnStop').disabled = true;
+  $('#btnConnect').disabled = $('#btnDemo').disabled = $('#mode').disabled = false; $('#btnStop').disabled = true;
   render();
 }
 function onLinkLost() {
@@ -645,7 +729,7 @@ function onLinkLost() {
 
 // ---------- trip tracking ----------
 function startTrip() {
-  state.trip = { id: now(), demo: state.demo, start: now(), lastT: now(), dist: 0, engineStartAt: null, coldStart: false,
+  state.trip = { id: now(), demo: state.demo, mode: state.mode, firstCoolant: null, start: now(), lastT: now(), dist: 0, engineStartAt: null, coldStart: false,
     restingV: null, crankV: null, warmMin: null, maxCoolant: null, runV: [], minRunV: null, ltftWarm: [], idleRpm: [],
     codes: new Set(), lastSave: now(), lastBatteryAt: 0 };
 }
@@ -664,6 +748,7 @@ function updateTrip() {
     const s = state.voltSamples.filter(([ts]) => t - ts < 8000).map(([, v]) => v);
     if (s.length) T.crankV = Math.min(...s);
   }
+  if (L.coolant != null && T.firstCoolant == null) T.firstCoolant = L.coolant;
   if (L.coolant != null) T.maxCoolant = Math.max(T.maxCoolant ?? -99, L.coolant);
   if (T.coldStart && T.warmMin == null && L.coolant >= 80) T.warmMin = (t - T.engineStartAt) / 60000;
   if (running && L.batteryAt && L.batteryAt !== T.lastBatteryAt) {
@@ -687,7 +772,7 @@ function loadHistory() { try { return JSON.parse(localStorage.getItem(HIST_KEY))
 function storeHistory(h) { try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(-300))); } catch (e) {} }
 function saveTrip() {
   const T = state.trip;
-  if (!T || T.demo || !T.engineStartAt) return;
+  if (!T || T.demo || T.mode === 'buy' || !T.engineStartAt) return;
   T.lastSave = now();
   const h = loadHistory().filter(x => x.id !== T.id);
   h.push(tripSummary(T));
@@ -723,13 +808,13 @@ function evaluate() {
   const v = L.battery;
   // Battery and charging
   rule('rest-low', T.restingV != null && T.restingV < 12.2, 'warn', 'Battery low',
-    `Resting voltage ${fmt(T.restingV, 2)} V (healthy: 12.4–12.8 V). Have the battery tested soon; a Mazda3 with i-stop needs an i-stop-rated battery.`);
+    `Resting voltage ${fmt(T.restingV, 2)} V (healthy: 12.4–12.8 V). Have the battery tested soon${state.mode === 'buy' ? '' : '; a Mazda3 with i-stop needs an i-stop-rated battery'}.`);
   rule('rest-weak', T.restingV != null && T.restingV >= 12.2 && T.restingV < 12.4, 'caution', 'Battery not fully charged',
     `Resting voltage ${fmt(T.restingV, 2)} V (healthy: 12.4–12.8 V). Short trips can cause this; if it keeps happening the battery is getting weak.`);
   rule('crank-low', T.crankV != null && T.crankV < 9.6, 'warn', 'Battery struggled to start the car',
     `Voltage dropped to ${fmt(T.crankV, 1)} V while starting (should stay above about 9.6 V). The battery is likely near the end of its life.`);
   rule('chg-low', running && held('chg-low', v != null && v < 12.3, 90000), 'warn', 'Charging voltage low',
-    `${fmt(v, 2)} V with the engine running. The alternator may not be charging. Mazda's smart charging varies the voltage, but it should not stay this low.`);
+    `${fmt(v, 2)} V with the engine running. The alternator may not be charging. Smart charging varies the voltage, but it should not stay this low.`);
   rule('chg-high', running && held('chg-high', v != null && v > 15.3, 30000), 'warn', 'Charging voltage too high',
     `${fmt(v, 2)} V with the engine running. Over-charging can damage the battery and electronics. Get the charging system checked.`);
   // Temperature
@@ -754,7 +839,7 @@ function evaluate() {
   rule('trim-caution', trimsOk && !(lt >= 15) && held('trim-caution', lt >= 10, 60000), 'caution', `Fuel mixture drifting (running ${lean ? 'lean' : 'rich'})`,
     `Long-term fuel trim ${fmt(L.ltft, 1)} % (normal is within about ±5 %). ${trimWhy}`);
   rule('idle-high', held('idle', running && warm && L.speed === 0 && L.rpm > 1100, 60000), 'caution', 'High idle speed',
-    `Idling at ${fmt(L.rpm)} rpm when warm (normal is about 650–750). Possible air leak or dirty throttle body.`);
+    `Idling at ${fmt(L.rpm)} rpm when warm (normal is about ${state.mode === 'buy' ? '600–900' : '650–750'}). Possible air leak or dirty throttle body.`);
   // Check-engine light and codes
   rule('mil', state.status && state.status.mil, 'warn', 'Check-engine light is on', 'See the Fault codes tab for what the car reported.');
   for (const c of state.codes.stored) {
@@ -811,13 +896,14 @@ function judge(key, v) {
   const none = (ideal, label = 'No reading yet') => ({ ideal, label, cls: '' });
   const has = v != null && !Number.isNaN(v);
   const sinceStart = T.engineStartAt ? (now() - T.engineStartAt) / 60000 : 0;
+  const gen = state.mode === 'buy';
   switch (key) {
     case 'battery': {
       if (running) {
         const i = '13.2–14.8 V with the engine running';
         if (!has) return none(i);
         if (v < 12.3) return sinceStart < 1.5 ? info(i, 'Just started – charging should pick up in a moment') : warn(i, 'Not charging – get it checked');
-        if (v < 13.0) return info(i, 'Fine if brief (Mazda smart charging saves fuel this way)');
+        if (v < 13.0) return info(i, gen ? 'Fine if brief (many newer cars lower charging to save fuel)' : 'Fine if brief (Mazda smart charging saves fuel this way)');
         if (v > 15.3) return warn(i, 'Too high – get the charging system checked');
         return ok(i);
       }
@@ -834,7 +920,7 @@ function judge(key, v) {
       return ok(i);
     }
     case 'rpm': {
-      const i = '650–750 rpm at warm idle';
+      const i = gen ? '600–900 rpm at warm idle (varies by car)' : '650–750 rpm at warm idle';
       if (!has) return none(i);
       if (!running) return info(i, 'Engine off');
       if (idle && !warm) return v <= 1300 ? info(i, 'Higher while warming up – normal') : caution(i, 'Very high idle – keep an eye on it');
@@ -885,9 +971,9 @@ function judge(key, v) {
       return ok(i, idle ? 'Normal (rises while idling in traffic)' : 'Normal');
     }
     case 'maf': {
-      const i = 'About 2–4 g/s at warm idle';
+      const i = gen ? 'About 2–7 g/s at warm idle (more for bigger engines)' : 'About 2–4 g/s at warm idle';
       if (!has) return none(i);
-      if (idle && warm) return v < 1.5 || v > 6 ? caution(i, 'Unusual at idle – dirty air flow sensor or air leak?') : ok(i);
+      if (idle && warm) return v < 1.5 || v > (gen ? 10 : 6) ? caution(i, 'Unusual at idle – dirty air flow sensor or air leak?') : ok(i);
       return running ? ok(i, 'Rises with speed – normal') : info(i, 'Engine off');
     }
     case 'fuel': {
@@ -939,7 +1025,7 @@ function judge(key, v) {
       return ok(i);
     }
     case 'idleRpm': {
-      const i = '650–750 rpm';
+      const i = gen ? '600–900 rpm' : '650–750 rpm';
       if (!has) return none(i, 'Measured when idling warm');
       if (v > 1000) return caution(i, 'Idling high – keep an eye on it');
       if (v < 550) return caution(i, 'Idling low – check if it runs rough');
@@ -947,6 +1033,210 @@ function judge(key, v) {
     }
     default: return { ideal: '', label: '', cls: '' };
   }
+}
+
+// ---------- buying a used car ----------
+const CHECK_KEY = 'carcheck.current', SAVED_KEY = 'carcheck.saved';
+const FIELDS = ['name', 'year', 'km', 'price', 'fuel', 'gear', 'timing', 'history'];
+function carDetails() { try { return JSON.parse(localStorage.getItem(CHECK_KEY)) || {}; } catch (e) { return {}; } }
+function storeDetails(d) { try { localStorage.setItem(CHECK_KEY, JSON.stringify(d)); } catch (e) {} }
+const num = v => v === '' || v == null || Number.isNaN(+v) ? null : +v;
+const money = n => 'A$' + Math.round(n).toLocaleString('en-AU');
+
+function batteryTest(T) {
+  if (T.restingV == null && T.crankV == null) return null;
+  if ((T.restingV != null && T.restingV < 12.2) || (T.crankV != null && T.crankV < 9.6)) return 'bad';
+  if ((T.restingV != null && T.restingV < 12.4) || (T.crankV != null && T.crankV < 10)) return 'weak';
+  return 'good';
+}
+
+// Each finding: [cls, title, detail]; cls ok / info / caution / warn / wait (not measured yet)
+function buyFindings() {
+  const L = state.live, T = state.trip || {}, st = state.status, c = carDetails(), out = [];
+  const add = (cls, title, detail = '') => out.push([cls, title, detail]);
+  if (!T.id) return out;
+  const online = state.codesRead;
+  // Check-engine light and codes
+  if (!st) add('wait', 'Check-engine light', 'Waiting for the car to answer (turn the ignition on).');
+  else if (st.mil) add('warn', 'Check-engine light is ON', 'The car has a confirmed fault right now. See the codes below.');
+  else add('ok', 'Check-engine light is off');
+  if (online) {
+    const { stored, pending, perm } = state.codes, list = cs => cs.map(x => `${x} (${describe(x).text})`).join(', ');
+    if (stored.length) add('warn', `${stored.length} stored fault code${stored.length > 1 ? 's' : ''}`, list(stored) + '. Ask the seller to have them fixed, or get a quote and take it off the price.');
+    if (pending.length) add('caution', `${pending.length} pending fault code${pending.length > 1 ? 's' : ''} (early warning)`, list(pending) + '. The car has seen this problem but has not turned the light on yet. Common straight after codes have been cleared.');
+    if (perm.length) add('warn', 'Permanent fault codes', list(perm) + '. These cannot be cleared with a scanner; the fault is still there.');
+    if (!stored.length && !pending.length && !perm.length) add('ok', 'No fault codes');
+  } else add('wait', 'Fault codes', 'Reading once the car answers.');
+  // Recently cleared codes / disconnected battery
+  const dc = L.distClear, wu = L.warmups, tc = L.timeClear;
+  const notReady = st ? st.mons.filter(m => !m.ready).map(m => m.name) : [];
+  const cleared = (dc != null && dc < 300) || (wu != null && wu < 20) || (tc != null && tc < 600);
+  if (cleared) {
+    const bits = [dc != null && `${dc} km`, wu != null && `${wu} engine warm-ups`, tc != null && `${Math.round(tc / 60 * 10) / 10} hours of running`].filter(Boolean).join(', ');
+    add('warn', 'Fault codes were cleared recently', `Only ${bits} ago, the codes were cleared or the battery was disconnected. A new battery is an innocent reason; clearing codes before a sale can hide a fault. Ask the seller why.${notReady.length ? ' Not ready yet: ' + notReady.join(', ') + '.' : ''}`);
+  } else if (notReady.length >= 2) add('caution', `${notReady.length} self-tests not finished`, `${notReady.join(', ')}. This usually means the codes were cleared or the battery was disconnected recently. Ask why.`);
+  else if (dc != null) add('ok', 'Codes not cleared recently', dc >= 65535 ? 'Not cleared for a very long time.' : `Last cleared ${dc.toLocaleString()} km ago.`);
+  else if (st) add(notReady.length ? 'info' : 'ok', notReady.length ? 'One self-test not finished' : 'All self-tests finished', notReady.length ? notReady[0] + ' (often normal).' : 'Suggests the codes were not cleared recently.');
+  if (L.distMil > 0) add('caution', `Driven ${L.distMil.toLocaleString()} km with the check-engine light on`, 'Ask what the fault was and whether it was fixed.');
+  // Warm before arrival
+  if (T.firstCoolant != null) {
+    if (T.firstCoolant > 45) add('caution', `Engine was already warm (${fmt(T.firstCoolant)} °C) when you plugged in`, 'A warm engine hides cold-start problems: hard starting, rattles, smoke and rough idle. Ask to see it again from cold.');
+    else add('ok', 'You saw a cold start', `Engine was ${fmt(T.firstCoolant)} °C when you plugged in.`);
+  }
+  // Battery and charging
+  const bt = batteryTest(T);
+  if (T.restingV == null) add('wait', 'Battery', T.engineStartAt ? 'Not measured: connect before the engine is started to test the battery.' : 'Turn the ignition on, then start the engine.');
+  else {
+    const jr = judge('restingV', T.restingV), jc = T.crankV != null ? judge('crankV', T.crankV) : null;
+    add(bt === 'bad' ? 'warn' : bt === 'weak' ? 'caution' : 'ok', bt === 'good' ? 'Battery healthy' : bt === 'bad' ? 'Battery weak – budget for a new one' : 'Battery tired',
+      `Resting ${fmt(T.restingV, 2)} V (${jr.label.toLowerCase()})${jc ? `, ${fmt(T.crankV, 1)} V while starting (${jc.label.toLowerCase()})` : ''}.`);
+  }
+  const runV = T.runV && T.runV.length >= 3 ? avg(T.runV.slice(2)) : null;
+  if (runV == null) add('wait', 'Charging (alternator)', 'Measured with the engine running.');
+  else add(runV < 13 || runV > 15.3 ? 'warn' : 'ok', runV < 13 ? 'Alternator charging low' : runV > 15.3 ? 'Alternator over-charging' : 'Alternator charging normally', `${fmt(runV, 2)} V on average with the engine running (normal 13.2–14.8 V).`);
+  // Warm engine checks
+  const idle = (T.idleRpm || []).slice(-300);
+  if (idle.length < 20) add('wait', 'Warm idle', 'Let it idle for a minute once the engine is warm (and stopped).');
+  else {
+    const m = avg(idle), sd = Math.sqrt(avg(idle.map(x => (x - m) ** 2)));
+    const j = judge('idleRpm', m), rough = sd > 45;
+    add(rough || j.cls === 'caution' ? 'caution' : 'ok', rough ? 'Idle is unsteady' : j.cls === 'caution' ? j.label : 'Idle smooth',
+      `About ${fmt(m)} rpm, varying by ±${fmt(sd)} rpm.${rough ? ' A hunting or shaky idle can mean a misfire, dirty throttle body, vacuum leak or worn engine mounts. Watch the rev needle and feel for shaking.' : ''}`);
+  }
+  const lt = T.ltftWarm && T.ltftWarm.length >= 30 ? avg(T.ltftWarm) : null;
+  if (lt == null) add('wait', 'Fuel mixture', 'Measured once the engine is warm.');
+  else { const j = judge('tripLtft', lt); add(j.cls, 'Fuel mixture: ' + j.label.split(' – ')[0].replace(/^Normal$/, 'normal'), `Long-term fuel trim ${fmt(lt, 1)} % (normal −5 to +5 %).`); }
+  if (T.maxCoolant != null && T.maxCoolant >= 75) {
+    const j = judge('maxCoolant', T.maxCoolant);
+    add(j.cls, j.cls === 'ok' ? 'Cooling system OK' : j.label, `Hottest coolant ${fmt(T.maxCoolant)} °C${T.warmMin != null ? `, warmed up in ${fmt(T.warmMin, 1)} min` : ''}.`);
+  } else if (T.id) add('wait', 'Cooling system', 'Needs the engine to reach normal temperature (10–15 minutes of driving).');
+  // Identity
+  if (state.vin) add('info', 'VIN ' + state.vin, 'Check it matches the rego papers and the VIN plates on the car. Do a PPSR check (about A$2 at ppsr.gov.au) for money owing, write-off or stolen status before paying.');
+  else if (state.vin === null) add('info', 'VIN not available from this car', 'Read it from the windscreen or door pillar and do a PPSR check (ppsr.gov.au) before paying.');
+  if (L.odo != null) {
+    const km = num(c.km), diff = km != null ? Math.abs(km - L.odo) : null;
+    if (diff != null && diff > 1000) add('warn', 'Odometer does not match', `Engine computer says ${Math.round(L.odo).toLocaleString()} km, you entered ${km.toLocaleString()} km. The odometer may have been wound back or the cluster replaced. Ask why.`);
+    else add(diff != null ? 'ok' : 'info', `Engine computer odometer: ${Math.round(L.odo).toLocaleString()} km`, diff != null ? 'Matches the dashboard.' : 'Enter the dashboard km below to compare.');
+  }
+  return out;
+}
+
+function verdictOf(f) {
+  const warn = f.filter(x => x[0] === 'warn').length, caution = f.filter(x => x[0] === 'caution').length, wait = f.filter(x => x[0] === 'wait').length;
+  if (!f.length) return ['', 'Not checked yet', 'Connect the reader (or try Demo car) to check a car.'];
+  if (warn) return ['warn', 'Red flags found', `${warn} serious finding${warn > 1 ? 's' : ''}. Get a mechanic's pre-purchase inspection before buying, negotiate the repair cost off the price, or walk away.`];
+  if (caution) return ['caution', 'Some things to ask about', `${caution} thing${caution > 1 ? 's' : ''} to ask the seller about.${wait ? ' Keep driving to finish the remaining checks.' : ''}`];
+  if (wait) return ['', 'So far so good', `Nothing wrong yet. ${wait} check${wait > 1 ? 's' : ''} still need the engine warm or a longer drive.`];
+  return ['ok', 'No problems found by the reader', 'Still check the things the reader can\'t see (below), and consider a mechanic\'s inspection for an expensive car.'];
+}
+
+function maintenance(c, battery) {
+  const year = num(c.year), km = num(c.km);
+  if (year == null || km == null) return null;
+  const age = new Date().getFullYear() - year, out = [];
+  const add = (name, status, cost, note) => out.push({ name, status, cost, note });
+  const due = (everyKm, everyYrs) => {
+    if ((everyKm && km >= everyKm * 0.95) || (everyYrs && age >= everyYrs)) return c.history ? 'check' : 'now';
+    if ((everyKm && km >= everyKm - 15000) || (everyYrs && age >= everyYrs - 1)) return 'soon';
+    return 'later';
+  };
+  add('Full service (oil, filter, check-over)', 'now', [180, 350], 'Do it straight after buying unless it was serviced in the last 3 months, so you know where you stand.');
+  if (c.fuel !== 'diesel') add('Spark plugs', due(100000), [150, 350], 'Every ~100,000 km (some older engines every 60,000 km).');
+  if (c.timing === 'belt') add('Timing belt and water pump', due(100000, 7), [700, 1400], 'Every ~100,000 km or 7 years. If it snaps the engine is usually ruined, so don\'t skip it without a receipt.');
+  else if (c.timing === 'unsure') add('Timing belt or chain?', 'find', [700, 1400], 'Find out (owner\'s manual, or search the model). Belts need replacing every ~100,000 km or 7 years; chains don\'t. Cost shown is for a belt.');
+  else add('Timing chain', km >= 150000 ? 'check' : 'later', null, 'No schedule. Listen for a rattle in the first 1–2 seconds of a cold start; a stretched chain costs A$1,500–3,000.');
+  add('Coolant', due(100000, 5), [120, 220], 'About every 5 years. Old coolant corrodes the radiator and water pump.');
+  add('Brake fluid', due(null, 2), [90, 160], 'Every 2 years. It absorbs water, which makes the brakes weaker.');
+  if (c.gear === 'auto') add('Automatic gearbox fluid', due(80000), [250, 500], 'Often sold as "lifetime", but a change every 60,000–80,000 km helps the gearbox last.');
+  if (c.gear === 'cvt') add('CVT fluid', due(60000), [250, 450], 'CVTs hate old fluid: every 40,000–60,000 km. Shudder, whine or slipping on the test drive is a bad sign (A$3,000+ to fix).');
+  if (c.gear === 'manual') {
+    add('Gearbox oil', due(100000), [120, 250], 'Around every 100,000 km.');
+    add('Clutch', km >= 120000 ? 'check' : 'later', [1200, 2200], 'Lasts 100,000–200,000 km. Worn if it bites near the top of the pedal, or the revs rise without the car speeding up.');
+  }
+  if (c.gear === 'unsure') add('Gearbox fluid', due(80000), [200, 450], 'Most gearboxes benefit from new fluid every 60,000–100,000 km.');
+  add('Air and cabin filters', due(40000, 2), [60, 150], 'Cheap; every 2 years or 40,000 km.');
+  add('Battery', battery === 'bad' ? 'now' : battery === 'weak' ? 'soon' : battery === 'good' ? 'later' : age >= 4 ? 'check' : 'later', [220, 450],
+    battery ? `The reader's test says: ${{ bad: 'weak', weak: 'getting tired', good: 'healthy' }[battery]}. Batteries last 3–5 years (stop-start batteries cost more).` : 'Batteries last 3–5 years. Connect the reader before starting the engine to test it.');
+  add('Brake pads and discs', km >= 50000 ? 'check' : 'later', [300, 700], 'Per axle. Look through the wheels: pads thicker than 3 mm, no deep lip on the disc edge, no grinding or pulsing pedal.');
+  add('Tyres', 'check', [500, 1100], 'At least 3 mm of tread (legal minimum 1.5 mm), even wear (uneven wear = alignment or suspension). The 4-digit date on the sidewall (e.g. 2319 = week 23 of 2019): replace after about 6 years.');
+  add('Drive (accessory) belt', due(100000, 7) === 'now' ? 'check' : 'later', [120, 250], 'Look for cracks; squealing at start-up means it is due.');
+  if (km >= 120000) add('Shock absorbers and bushes', 'check', [800, 1600], 'Push hard on each corner: it should bounce once and settle. Clunks over bumps mean worn parts.');
+  if (c.fuel === 'diesel') {
+    add('Fuel filter', due(40000), [150, 300], 'Diesel fuel filters every 40,000–60,000 km; water in diesel ruins injectors.');
+    add('Particulate filter (DPF) and EGR', 'check', [500, 3000], 'Diesels used mostly for short trips clog these. Ask how it was driven; any DPF light is expensive.');
+  }
+  if (c.fuel === 'hybrid') add('Hybrid battery health', age >= 10 || km >= 200000 ? 'check' : 'later', [2500, 5000], 'Over 10 years or 200,000 km, ask a hybrid specialist for a battery health test.');
+  const order = { now: 0, find: 1, soon: 2, check: 3, later: 4 };
+  return out.sort((a, b) => order[a.status] - order[b.status]);
+}
+
+const EYE = [
+  ['history', 'Service book stamped regularly, with receipts', 'No history on a cheap car is common, but budget for every "due now" item above.'],
+  ['ppsr', 'PPSR check done (ppsr.gov.au)', 'Shows money owing, written-off and stolen status for about A$2. Do it before paying anything.'],
+  ['vin', 'VIN on the rego papers matches the car', 'Windscreen corner, door pillar and the reader\'s VIN should all match.'],
+  ['lights', 'All dashboard warning lights come on with the ignition, then go off', 'A light that never comes on may have had its bulb removed to hide a fault (airbag, ABS, check-engine).'],
+  ['cold', 'Cold start: no rattle, no smoke, starts first time', 'Blue smoke = burning oil. White smoke that doesn\'t clear = coolant (head gasket).'],
+  ['oil', 'Oil cap and dipstick: no milky sludge, oil level OK', 'Milky "mayonnaise" under the cap can mean a head gasket leak.'],
+  ['coolant', 'Coolant level full and coloured (not brown or oily)'],
+  ['leaks', 'No fresh leaks under the car or wet patches under the engine'],
+  ['body', 'Panels line up, paint colour matches, no overspray on rubbers', 'Uneven gaps or overspray mean accident repairs. Check under the boot carpet and around the spare wheel.'],
+  ['rust', 'No rust bubbling on sills, wheel arches or under the doors'],
+  ['flood', 'No damp, musty carpet or water marks in the boot', 'Flood-damaged cars rot electrically.'],
+  ['drive', 'Drives straight, brakes straight, no vibration at 100 km/h'],
+  ['gears', 'Gear changes smooth, no slipping, flaring revs or clunks'],
+  ['steer', 'No clunks over bumps or knocking on full steering lock'],
+  ['ac', 'Air-con blows cold, heater blows hot'],
+  ['elec', 'Windows, locks, lights, wipers and screen all work'],
+  ['keys', 'Two keys (a replacement can cost A$300–600)'],
+];
+
+function renderBuy() {
+  if (state.mode !== 'buy') return;
+  const c = carDetails(), f = buyFindings(), [vc, vt, vd] = verdictOf(f);
+  const icon = { ok: '✓', info: 'ℹ', caution: '⚠', warn: '✗', wait: '○' };
+  $('#buyVerdict').innerHTML = `<div class="verdict ${vc}">${esc(vt)}</div><p class="small muted" style="margin:0 0 8px">${esc(vd)}</p>`;
+  $('#buyFindings').innerHTML = f.map(([cls, t, d]) => `<div class="find ${cls}"><span class="ic">${icon[cls]}</span><div><b>${esc(t)}</b>${d ? `<p>${esc(d)}</p>` : ''}</div></div>`).join('');
+  const m = maintenance(c, state.trip ? batteryTest(state.trip) : null);
+  if (!m) $('#buyMaint').innerHTML = 'Enter the year and kilometres above to see what is likely due.';
+  else {
+    const label = { now: 'Budget now', find: 'Find out', soon: 'Within a year', check: 'Check / ask for receipt', later: 'Not due yet' };
+    const sum = st => m.filter(x => x.status === st && x.cost).reduce((a, x) => [a[0] + x.cost[0], a[1] + x.cost[1]], [0, 0]);
+    const now$ = sum('now'), soon$ = sum('soon'), price = num(c.price);
+    let html = `<p style="margin:0 0 6px">Likely to spend <b>straight away: ${money(now$[0])}–${money(now$[1])}</b>${soon$[1] ? `, and about <b>${money(soon$[0])}–${money(soon$[1])}</b> more within a year` : ''}.</p>`;
+    if (price) html += `<p style="margin:0 0 6px">Real cost of this car: about <b>${money(price + now$[0])}–${money(price + now$[1])}</b> (asking price plus straight-away work). Compare it with similar cars (same year and km) on carsales.com.au or redbook.com.au, and use the list below to negotiate.</p>`;
+    if (!c.history) html += '<p class="muted" style="margin:0 0 6px">No service receipts, so anything past its interval is counted as due now. Tick "Has service book and receipts" if the seller can show them.</p>';
+    html += '<div>' + m.map(x => `<div class="mi"><div class="h"><b>${esc(x.name)}</b><span class="badge ${x.status}">${label[x.status]}</span><span class="c">${x.cost ? `${money(x.cost[0])}–${money(x.cost[1]).slice(2)}` : ''}</span></div><div class="muted">${esc(x.note)}</div></div>`).join('') + '</div>';
+    html += '<p class="muted" style="margin:8px 0 0">Rough independent-mechanic prices for a typical small or medium car in Australia; dealers and European cars cost more.</p>';
+    $('#buyMaint').innerHTML = html;
+    $('#buyMaint').className = 'small';
+  }
+  const eye = c.eye || {};
+  $('#buyEye').innerHTML = EYE.map(([k, t, d]) => `<label><input type="checkbox" data-eye="${k}"${eye[k] ? ' checked' : ''}><span>${esc(t)}${d ? `<small>${esc(d)}</small>` : ''}</span></label>`).join('');
+  renderSaved();
+}
+function renderSaved() {
+  const list = loadSaved();
+  $('#buySaved').innerHTML = list.length ? list.slice().reverse().map(x => `<div class="saved"><div><b>${esc(x.name || 'Unnamed car')}</b>${x.year ? ' ' + esc(x.year) : ''} · ${x.km ? Number(x.km).toLocaleString() + ' km · ' : ''}${x.price ? money(x.price) + ' · ' : ''}<span class="verdict ${x.vc}" style="font-size:13px">${esc(x.vt)}</span>
+    <div class="muted">${new Date(x.date).toLocaleDateString()}${x.flags.length ? ' · ' + esc(x.flags.join('; ')) : ''}${x.budget ? ' · budget now ' + money(x.budget[0]) + '–' + money(x.budget[1]) : ''}</div></div><button data-del="${x.id}">Delete</button></div>`).join('') : '<div class="muted">No saved checks yet.</div>';
+}
+function loadSaved() { try { return JSON.parse(localStorage.getItem(SAVED_KEY)) || []; } catch (e) { return []; } }
+function storeSaved(l) { try { localStorage.setItem(SAVED_KEY, JSON.stringify(l.slice(-50))); } catch (e) {} }
+function fillForm() {
+  const c = carDetails();
+  for (const k of FIELDS) { const el = $('#f-' + k); if (el.type === 'checkbox') el.checked = !!c[k]; else el.value = c[k] ?? el.options?.[0]?.value ?? ''; }
+}
+function applyMode(mode) {
+  state.mode = mode; $('#mode').value = mode;
+  try { localStorage.setItem('mazda3health.mode', mode); } catch (e) {}
+  const buy = mode === 'buy';
+  $('#appTitle').textContent = buy ? 'Car check' : 'Mazda3 Health';
+  $('#appSub').textContent = buy ? 'Checking a used car to buy · OBD-II' : '2015 SkyActiv-G · OBD-II';
+  document.title = buy ? 'Car check' : 'Mazda3 Health';
+  $('#btnDemo').textContent = buy ? 'Demo used car' : 'Demo car';
+  document.querySelector('nav [data-tab="buy"]').hidden = !buy;
+  document.querySelectorAll('nav [data-mode="mine"]').forEach(b => b.hidden = buy);
+  document.querySelector(`nav [data-tab="${buy ? 'buy' : 'live'}"]`).click();
+  fillForm(); render();
 }
 
 // ---------- rendering ----------
@@ -997,6 +1287,7 @@ function render() {
     $('#codesPerm').innerHTML = codeList(state.codes.perm, 'No permanent codes.');
   }
   renderTrends();
+  renderBuy();
 }
 const rank = l => ({ warn: 3, caution: 2, info: 1 }[l] || 0);
 const ICON = { ok: '✓', info: 'ℹ', caution: '⚠', warn: '⚠' };
@@ -1057,7 +1348,34 @@ $('#btnExport').onclick = () => {
 };
 $('#btnClear').onclick = () => { if (confirm('Delete all saved trips from this device? This cannot be undone.')) { storeHistory([]); renderTrends(); } };
 window.addEventListener('pagehide', () => saveTrip());
+$('#mode').onchange = e => applyMode(e.target.value);
+for (const k of FIELDS) $('#f-' + k).addEventListener(k === 'name' || k === 'year' || k === 'km' || k === 'price' ? 'input' : 'change', e => {
+  const c = carDetails(); c[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; storeDetails(c); renderBuy();
+});
+$('#buyEye').addEventListener('change', e => {
+  const k = e.target.dataset.eye; if (!k) return;
+  const c = carDetails(); c.eye = { ...(c.eye || {}), [k]: e.target.checked }; storeDetails(c);
+});
+$('#btnSaveCheck').onclick = () => {
+  const c = carDetails(), f = buyFindings(), [vc, vt] = verdictOf(f), m = maintenance(c, state.trip ? batteryTest(state.trip) : null);
+  const budget = m ? m.filter(x => x.status === 'now' && x.cost).reduce((a, x) => [a[0] + x.cost[0], a[1] + x.cost[1]], [0, 0]) : null;
+  const l = loadSaved();
+  l.push({ id: now(), date: new Date().toISOString(), name: c.name, year: c.year, km: c.km, price: num(c.price), vin: state.vin || null, vc, vt,
+    flags: f.filter(x => x[0] === 'warn' || x[0] === 'caution').map(x => x[1]), budget, eye: c.eye || {}, demo: state.demo });
+  storeSaved(l); renderSaved();
+  $('#btnSaveCheck').textContent = 'Saved ✓'; setTimeout(() => $('#btnSaveCheck').textContent = 'Save this check', 1500);
+};
+$('#btnNewCheck').onclick = () => {
+  if (!confirm('Clear the car details and checklist to start on another car? Saved checks are kept.')) return;
+  storeDetails({}); if (!state.link) { state.trip = null; state.live = {}; state.status = null; state.codesRead = false; state.vin = undefined; state.alerts = new Map(); }
+  fillForm(); render();
+};
+$('#buySaved').addEventListener('click', e => {
+  const id = +e.target.dataset.del; if (!id) return;
+  if (confirm('Delete this saved check? This cannot be undone.')) { storeSaved(loadSaved().filter(x => x.id !== id)); renderSaved(); }
+});
 renderTrends();
+applyMode((() => { try { return localStorage.getItem('mazda3health.mode') || 'mine'; } catch (e) { return 'mine'; } })());
 </script>
 </body>
 </html>

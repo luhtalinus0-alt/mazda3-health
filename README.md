@@ -18,6 +18,21 @@ It only **reads** from the car. It never clears codes or changes anything in the
 - **Trends over trips** (Trends tab): resting battery, starting voltage, fuel trim, warm-up time and hottest coolant,
   saved per trip on the phone.
 
+## Checking a car to buy
+Pick **Checking a car to buy** in the "Using it for" menu at the top. Works on most petrol cars from 2006 and
+diesels from 2007, not just Mazdas. The **Buyer report** tab gives:
+- **A verdict** (red flags / things to ask about / no problems found) from the reader's findings: check-engine light,
+  stored, pending and permanent codes, **codes cleared recently** (km, warm-ups and time since clearing, plus
+  unfinished self-tests), engine already warm when you arrived, battery and alternator, idle smoothness, fuel
+  mixture, cooling, the **VIN**, and the engine computer's odometer where the car reports it (compared with the dash).
+- **Expected maintenance after buying**, from the year, km, fuel, gearbox, timing belt/chain and whether there are
+  service receipts, with rough Australian prices and a "budget now" total added to the asking price.
+- **A check-by-eye list** for what the reader can't see (PPSR, warning-light bulbs, smoke, oil cap, rust, flood
+  damage, test-drive feel).
+- **Saved checks** to compare cars. Cars you check are never added to your Mazda's trip history.
+
+**Demo used car** shows a car with recently cleared codes, a warm engine, a tired battery and a rough idle.
+
 ## What it can't see
 Standard OBD-II covers the engine and emissions. Brakes, ABS, airbags, suspension, tyres and most transmission data
 use Mazda's own codes, which this page doesn't read. It also can't see oil level, belts or hoses.
