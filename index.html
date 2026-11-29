@@ -33,12 +33,16 @@ section.tab{display:none}section.tab.sel{display:block}
 .dot{width:14px;height:14px;border-radius:50%;background:var(--muted);flex:none}
 .dot.ok{background:var(--ok)}.dot.caution{background:var(--caution)}.dot.warn{background:var(--warn)}
 .health b{font-size:18px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .tile{background:var(--card2);border-radius:12px;padding:10px 12px}
 .tile .k{font-size:12px;color:var(--muted)}
 .tile .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
 .tile .u{font-size:12px;color:var(--muted);margin-left:3px}
 .tile.caution .v{color:var(--caution)}.tile.warn .v{color:var(--warn)}
+.tile.caution{box-shadow:inset 0 0 0 1px var(--caution)}.tile.warn{box-shadow:inset 0 0 0 1px var(--warn)}
+.ideal{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.3}
+.st{font-size:12.5px;margin-top:3px;line-height:1.3;font-weight:500}
+.st.ok{color:var(--ok)}.st.info{color:var(--muted)}.st.caution{color:var(--caution)}.st.warn{color:var(--warn)}
 .alert{border-left:4px solid var(--info);background:var(--card2);border-radius:10px;padding:10px 12px;margin-bottom:10px}
 .alert.caution{border-color:var(--caution)}.alert.warn{border-color:var(--warn)}
 .alert b{display:block}
@@ -94,7 +98,7 @@ th{color:var(--muted);font-weight:600}
       <div class="health"><span id="healthDot" class="dot"></span><div><b id="healthText">Not connected</b><div id="healthSub" class="muted small">Plug the reader into the port under the dashboard, then tap Connect reader. For a battery reading, connect before you start the car.</div></div></div>
     </div>
     <div class="card"><h2>Warnings</h2><div id="alerts"><div class="muted small">No warnings.</div></div></div>
-    <div class="card"><h2>Live readings</h2><div id="tiles" class="grid"></div></div>
+    <div class="card"><h2>Live readings</h2><p class="small muted" style="margin:0 0 10px">Under each reading: the normal range for this car, then <span style="color:var(--ok)">✓ Normal</span>, <span style="color:var(--caution)">⚠ keep an eye on it</span> or <span style="color:var(--warn)">⚠ get it checked</span>. ℹ means it is normal for right now (for example while warming up).</p><div id="tiles" class="grid"></div></div>
     <div class="card"><h2>This trip</h2><div id="trip" class="grid"></div></div>
   </section>
 
@@ -795,6 +799,156 @@ function trendAlerts(h) {
   return out;
 }
 
+// ---------- normal ranges, in plain English ----------
+// Typical values for a 2015 Mazda3 2.0 SkyActiv-G. Returns { ideal, label, cls } where cls is
+// ok / info (normal for now) / caution (keep an eye on it) / warn (get it checked).
+function judge(key, v) {
+  const L = state.live, T = state.trip || {};
+  const running = L.rpm > 400, warm = L.coolant >= 75, idle = running && L.speed === 0;
+  const mk = cls => (ideal, label) => ({ ideal, label, cls });
+  const ok = (ideal, label = 'Normal') => ({ ideal, label, cls: 'ok' });
+  const info = mk('info'), caution = mk('caution'), warn = mk('warn');
+  const none = (ideal, label = 'No reading yet') => ({ ideal, label, cls: '' });
+  const has = v != null && !Number.isNaN(v);
+  const sinceStart = T.engineStartAt ? (now() - T.engineStartAt) / 60000 : 0;
+  switch (key) {
+    case 'battery': {
+      if (running) {
+        const i = '13.2–14.8 V with the engine running';
+        if (!has) return none(i);
+        if (v < 12.3) return sinceStart < 1.5 ? info(i, 'Just started – charging should pick up in a moment') : warn(i, 'Not charging – get it checked');
+        if (v < 13.0) return info(i, 'Fine if brief (Mazda smart charging saves fuel this way)');
+        if (v > 15.3) return warn(i, 'Too high – get the charging system checked');
+        return ok(i);
+      }
+      if (state.carOnline) {
+        const i = '12.0–12.6 V with the ignition on';
+        if (!has) return none(i);
+        return v < 11.8 ? caution(i, 'Low – the battery may be weak') : ok(i);
+      }
+      const i = '12.4–12.8 V with the car off';
+      if (!has) return none(i);
+      if (v < 12.2) return warn(i, 'Low – get the battery tested');
+      if (v < 12.4) return caution(i, 'A bit low – keep an eye on it');
+      if (v > 13.0) return info(i, 'High just after driving – normal');
+      return ok(i);
+    }
+    case 'rpm': {
+      const i = '650–750 rpm at warm idle';
+      if (!has) return none(i);
+      if (!running) return info(i, 'Engine off');
+      if (idle && !warm) return v <= 1300 ? info(i, 'Higher while warming up – normal') : caution(i, 'Very high idle – keep an eye on it');
+      if (idle) {
+        if (v > 1100) return caution(i, 'Idling high – keep an eye on it');
+        if (v < 550) return caution(i, 'Idling low – check if it runs rough');
+        return ok(i);
+      }
+      return v > 6500 ? caution('Below 6500 rpm', 'Very high revs') : ok('Changes with speed and gear', 'Normal');
+    }
+    case 'speed': return { ideal: '', label: '', cls: '' };
+    case 'coolant': {
+      const i = '85–100 °C once warm';
+      if (!has) return none(i);
+      if (v >= 110) return warn(i, 'Overheating – stop when safe and let it cool');
+      if (v >= 104) return caution(i, 'Running hot – keep an eye on it');
+      if (!running) return info(i, v < 75 ? 'Engine off and cool' : 'Engine off');
+      if (v < 75) return sinceStart > 15 ? caution(i, 'Not warming up – thermostat may be stuck open') : info(i, 'Warming up – normal');
+      if (v < 85) return info(i, 'Nearly warm – normal');
+      return ok(i);
+    }
+    case 'stft': {
+      const i = '−5 to +5 % (it jumps around – normal)';
+      if (!has) return none(i);
+      if (!(running && warm)) return info(i, 'Only judged once the engine is warm');
+      return Math.abs(v) >= 15 ? caution(i, 'Big correction – keep an eye on it') : ok(i);
+    }
+    case 'ltft': case 'tripLtft': {
+      const i = key === 'ltft' ? '−5 to +5 %' : '−5 to +5 % (warm engine)';
+      if (!has) return none(i, key === 'ltft' ? 'No reading yet' : 'Measured once the engine is warm');
+      if (key === 'ltft' && !(running && warm)) return info(i, 'Only judged once the engine is warm');
+      const dir = v > 0 ? 'running lean (extra air)' : 'running rich (extra fuel)';
+      if (Math.abs(v) >= 15) return warn(i, `Well off, ${dir} – get it checked`);
+      if (Math.abs(v) >= 10) return caution(i, `Off, ${dir} – check soon`);
+      if (Math.abs(v) >= 5) return info(i, 'Slightly off – fine, keep an eye on it');
+      return ok(i);
+    }
+    case 'load': {
+      const i = '15–35 % at idle, up to about 60 % cruising';
+      if (!has) return none(i);
+      return running ? ok(i) : info(i, 'Engine off');
+    }
+    case 'throttle': return has ? ok('Follows your foot', 'Nothing to check') : none('Follows your foot');
+    case 'iat': {
+      const i = 'A little above outside air while driving';
+      if (!has) return none(i);
+      if (running && L.speed > 30 && L.ambient != null && v - L.ambient > 25) return caution(i, 'Hot for this speed – check the air intake');
+      return ok(i, idle ? 'Normal (rises while idling in traffic)' : 'Normal');
+    }
+    case 'maf': {
+      const i = 'About 2–4 g/s at warm idle';
+      if (!has) return none(i);
+      if (idle && warm) return v < 1.5 || v > 6 ? caution(i, 'Unusual at idle – dirty air flow sensor or air leak?') : ok(i);
+      return running ? ok(i, 'Rises with speed – normal') : info(i, 'Engine off');
+    }
+    case 'fuel': {
+      const i = 'Fill up below about 15 %';
+      if (!has) return none(i);
+      return v < 12 ? caution(i, 'Low – fill up soon') : ok(i, 'Fine');
+    }
+    case 'ambient': return { ideal: 'Outside temperature', label: '', cls: '' };
+    case 'oil': {
+      const i = '90–115 °C once warm';
+      if (!has) return none(i);
+      if (v >= 130) return warn(i, 'Too hot – ease off and let it cool');
+      if (v >= 120) return caution(i, 'Hot – keep an eye on it');
+      if (running && v < 70) return info(i, 'Warming up – normal');
+      return ok(i);
+    }
+    case 'map': {
+      const i = '25–40 kPa at warm idle';
+      if (!has) return none(i);
+      if (idle && warm && v > 50) return caution(i, 'High at idle – air leak or rough running?');
+      return ok(i, idle ? 'Normal' : 'Changes with the throttle – normal');
+    }
+    case 'timing': return has ? ok('About 5–20° at idle', 'Nothing to check') : none('About 5–20° at idle');
+    // Trip and trend values
+    case 'restingV': {
+      const i = '12.4–12.8 V';
+      if (!has) return none(i, 'Connect before starting the car to measure this');
+      if (v < 12.2) return warn(i, 'Low – get the battery tested');
+      if (v < 12.4) return caution(i, 'A bit low – keep an eye on it');
+      return ok(i);
+    }
+    case 'crankV': {
+      const i = 'Stays above 10 V while starting';
+      if (!has) return none(i, 'Measured when the engine starts');
+      if (v < 9.6) return warn(i, 'Battery struggling – get it tested');
+      if (v < 10) return caution(i, 'Battery working hard – keep an eye on it');
+      return ok(i);
+    }
+    case 'warmMin': {
+      const i = '5–12 minutes from cold';
+      if (!has) return none(i, 'Measured on a cold start');
+      return v > 15 ? caution(i, 'Slow – the thermostat may be stuck open') : ok(i);
+    }
+    case 'maxCoolant': {
+      const i = 'Up to 100 °C';
+      if (!has) return none(i);
+      if (v >= 110) return warn(i, 'Overheated this trip – get it checked');
+      if (v >= 104) return caution(i, 'Ran hot this trip – keep an eye on it');
+      return ok(i);
+    }
+    case 'idleRpm': {
+      const i = '650–750 rpm';
+      if (!has) return none(i, 'Measured when idling warm');
+      if (v > 1000) return caution(i, 'Idling high – keep an eye on it');
+      if (v < 550) return caution(i, 'Idling low – check if it runs rough');
+      return ok(i);
+    }
+    default: return { ideal: '', label: '', cls: '' };
+  }
+}
+
 // ---------- rendering ----------
 function render() {
   const L = state.live, T = state.trip;
@@ -814,15 +968,11 @@ function render() {
   $('#alerts').innerHTML = alerts.length ? alerts.map(a => `<div class="alert ${a.level}"><b>${esc(a.title)}</b><span class="when">${a.active ? 'Now' : 'Earlier this trip'} · since ${new Date(a.first).toLocaleTimeString()}</span><p>${esc(a.detail)}</p></div>`).join('') : '<div class="muted small">No warnings.</div>';
 
   const tiles = [];
-  if (L.battery != null) tiles.push(tile('Battery', fmt(L.battery, 2), 'V', L.battery < 12.2 ? 'warn' : ''));
+  if (L.battery != null) tiles.push(tile('Battery', fmt(L.battery, 2), 'V', judge('battery', L.battery)));
   for (const pid of [...FAST, ...SLOW]) {
     const d = PIDS[pid];
     if (!state.supported.has(pid) || pid === 0x42) continue;
-    const val = L[d.key];
-    let cls = '';
-    if (d.key === 'coolant' && val >= 104) cls = val >= 110 ? 'warn' : 'caution';
-    if (d.key === 'ltft' && Math.abs(val) >= 10 && L.coolant >= 75) cls = Math.abs(val) >= 15 ? 'warn' : 'caution';
-    tiles.push(tile(d.name, fmt(val, d.dp || 0), d.unit, cls));
+    tiles.push(tile(d.name, fmt(L[d.key], d.dp || 0), d.unit, judge(d.key, L[d.key])));
   }
   $('#tiles').innerHTML = tiles.join('') || '<div class="muted small">No readings yet.</div>';
 
@@ -830,9 +980,9 @@ function render() {
     const s = tripSummary(T);
     $('#trip').innerHTML = [
       tile('Time', fmt(s.mins, 0), 'min'), tile('Distance', fmt(s.km, 1), 'km'),
-      tile('Resting battery', fmt(s.restingV, 2), 'V'), tile('While starting', fmt(s.crankV, 1), 'V'),
-      tile('Warm-up', fmt(s.warmMin, 1), 'min'), tile('Hottest', fmt(s.maxCoolant), '°C'),
-      tile('Avg fuel trim', fmt(s.ltft, 1), '%'), tile('Warm idle', fmt(s.idleRpm), 'rpm'),
+      tile('Resting battery', fmt(s.restingV, 2), 'V', judge('restingV', s.restingV)), tile('While starting', fmt(s.crankV, 1), 'V', judge('crankV', s.crankV)),
+      tile('Warm-up', fmt(s.warmMin, 1), 'min', judge('warmMin', s.warmMin)), tile('Hottest', fmt(s.maxCoolant), '°C', judge('maxCoolant', s.maxCoolant)),
+      tile('Avg fuel trim', fmt(s.ltft, 1), '%', judge('tripLtft', s.ltft)), tile('Warm idle', fmt(s.idleRpm), 'rpm', judge('idleRpm', s.idleRpm)),
     ].join('');
   }
 
@@ -849,7 +999,14 @@ function render() {
   renderTrends();
 }
 const rank = l => ({ warn: 3, caution: 2, info: 1 }[l] || 0);
-function tile(k, v, u, cls = '') { return `<div class="tile ${cls}"><div class="k">${esc(k)}</div><span class="v">${v}</span><span class="u">${esc(u)}</span></div>`; }
+const ICON = { ok: '✓', info: 'ℹ', caution: '⚠', warn: '⚠' };
+function verdict(j) {
+  return (j.ideal ? `<div class="ideal">Normal: ${esc(j.ideal)}</div>` : '') + (j.label ? `<div class="st ${j.cls}">${ICON[j.cls] || ''} ${esc(j.label)}</div>` : '');
+}
+function tile(k, v, u, j) {
+  j = j || {}; const c = j.cls === 'caution' || j.cls === 'warn' ? j.cls : '';
+  return `<div class="tile ${c}"><div class="k">${esc(k)}</div><span class="v">${v}</span><span class="u">${esc(u)}</span>${verdict(j)}</div>`;
+}
 function codeList(codes, empty) {
   if (!codes.length) return `<div class="muted small">${empty}</div>`;
   return codes.map(c => {
@@ -873,7 +1030,8 @@ function renderTrends() {
   const chart = (k, label, unit, dp) => {
     const vals = h.map(x => x[k]);
     const last = vals.filter(x => x != null).slice(-1)[0];
-    return `<div class="chart"><div class="k">${label}</div><div class="v">${fmt(last, dp)} ${unit}</div>${spark(vals)}</div>`;
+    const j = judge(k === 'ltft' ? 'tripLtft' : k, last);
+    return `<div class="chart"><div class="k">${label}</div><div class="v">${fmt(last, dp)} ${unit} <span class="small muted">latest</span></div>${verdict(j)}${spark(vals)}</div>`;
   };
   $('#charts').innerHTML = h.length ? [chart('restingV', 'Resting battery', 'V', 2), chart('crankV', 'Voltage while starting', 'V', 1),
     chart('ltft', 'Average fuel trim (warm)', '%', 1), chart('warmMin', 'Warm-up time', 'min', 1), chart('maxCoolant', 'Hottest coolant', '°C', 0)].join('')

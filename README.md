@@ -35,7 +35,25 @@ Try **Demo car** first: it simulates a Mazda3 with a slightly weak battery and a
 Trips are stored only in this browser on this device (`localStorage`). **Export data** downloads them as JSON;
 **Clear history** deletes them.
 
-## Thresholds used
+## Normal ranges shown on each reading
+Every reading on the page shows the normal range for this car and a plain-English verdict:
+**✓ Normal**, **ℹ normal for right now** (for example while warming up), **⚠ keep an eye on it** or **⚠ get it checked**.
+
+| Reading | Normal |
+|---|---|
+| Battery, car off | 12.4–12.8 V |
+| Battery, ignition on | 12.0–12.6 V |
+| Battery, engine running | 13.2–14.8 V (short dips to about 12.5 V are Mazda's smart charging) |
+| Voltage while starting | stays above 10 V |
+| Coolant | 85–100 °C once warm; warm-up 5–12 minutes from cold |
+| Engine oil (if reported) | 90–115 °C once warm |
+| Fuel trims (warm engine) | −5 to +5 % |
+| Warm idle | 650–750 rpm |
+| Air flow (MAF), warm idle | about 2–4 g/s |
+| Intake pressure, warm idle | 25–40 kPa |
+| Ignition timing, idle | about 5–20° |
+
+## Thresholds used for warnings
 | Check | Caution | Warning |
 |---|---|---|
 | Resting battery (ignition off) | below 12.4 V | below 12.2 V |
