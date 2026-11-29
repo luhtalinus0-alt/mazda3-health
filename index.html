@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Mazda3 Health</title>
+<style>
+:root{
+  --bg:#0f1115;--card:#181b22;--card2:#1f232c;--line:#2a2f3a;--text:#e8eaed;--muted:#9aa0aa;
+  --ok:#3ecf8e;--caution:#f5a524;--warn:#f0525e;--info:#5aa9f7;--accent:#c8102e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:0 0 env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px 0}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:18px;margin:0;flex:1;min-width:140px}
+h1 small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--card2);color:var(--muted);white-space:nowrap}
+.pill.on{color:var(--ok)}.pill.err{color:var(--warn)}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--card2);color:var(--text);cursor:pointer}
+button.primary{background:var(--accent);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+nav{display:flex;gap:4px;margin-top:10px;overflow-x:auto}
+nav button{background:none;border-radius:0;padding:10px 12px;color:var(--muted);border-bottom:2px solid transparent}
+nav button.sel{color:var(--text);border-bottom-color:var(--accent)}
+main{padding:14px 16px 40px;max-width:900px;margin:0 auto}
+section.tab{display:none}section.tab.sel{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.health{display:flex;align-items:center;gap:12px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--muted);flex:none}
+.dot.ok{background:var(--ok)}.dot.caution{background:var(--caution)}.dot.warn{background:var(--warn)}
+.health b{font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.tile{background:var(--card2);border-radius:12px;padding:10px 12px}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.tile .u{font-size:12px;color:var(--muted);margin-left:3px}
+.tile.caution .v{color:var(--caution)}.tile.warn .v{color:var(--warn)}
+.alert{border-left:4px solid var(--info);background:var(--card2);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.alert.caution{border-color:var(--caution)}.alert.warn{border-color:var(--warn)}
+.alert b{display:block}
+.alert .when{font-size:12px;color:var(--muted)}
+.alert p{margin:4px 0 0;color:#cfd3da}
+.code{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.code:first-child{border-top:0}
+.code .id{font-family:ui-monospace,Menlo,monospace;font-weight:700;min-width:58px}
+.tag{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--line);color:var(--muted);margin-left:6px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.mons{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.mons div{font-size:13px}
+.mons .y{color:var(--ok)}.mons .n{color:var(--caution)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:right;padding:6px 4px;border-top:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+.tablewrap{overflow-x:auto}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.chart{background:var(--card2);border-radius:12px;padding:10px 12px}
+.chart .k{font-size:12px;color:var(--muted)}
+.chart .v{font-size:18px;font-weight:600}
+.chart svg{display:block;width:100%;height:46px;margin-top:6px}
+#log{font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:60vh;overflow:auto;color:#b9c0cc}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#banner{display:none;margin:0 16px 10px;padding:10px 12px;border-radius:10px;background:#3a1418;color:#ffd5d9}
+@media (max-width:420px){.tile .v{font-size:21px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Mazda3 Health<small>2015 SkyActiv-G · OBD-II</small></h1>
+    <span id="status" class="pill">Not connected</span>
+  </div>
+  <div class="row">
+    <button id="btnConnect" class="primary">Connect reader</button>
+    <button id="btnDemo">Demo car</button>
+    <button id="btnStop" disabled>Disconnect</button>
+  </div>
+  <nav>
+    <button data-tab="live" class="sel">Now</button>
+    <button data-tab="codes">Fault codes</button>
+    <button data-tab="trends">Trends</button>
+    <button data-tab="log">Reader log</button>
+  </nav>
+</header>
+<div id="banner"></div>
+<main>
+  <section id="tab-live" class="tab sel">
+    <div class="card">
+      <div class="health"><span id="healthDot" class="dot"></span><div><b id="healthText">Not connected</b><div id="healthSub" class="muted small">Plug the reader into the port under the dashboard, then tap Connect reader. For a battery reading, connect before you start the car.</div></div></div>
+    </div>
+    <div class="card"><h2>Warnings</h2><div id="alerts"><div class="muted small">No warnings.</div></div></div>
+    <div class="card"><h2>Live readings</h2><div id="tiles" class="grid"></div></div>
+    <div class="card"><h2>This trip</h2><div id="trip" class="grid"></div></div>
+  </section>
+
+  <section id="tab-codes" class="tab">
+    <div class="card"><h2>Check-engine light</h2><div id="mil" class="muted small">Not read yet.</div></div>
+    <div class="card"><h2>Stored codes</h2><div id="codesStored" class="muted small">Not read yet.</div></div>
+    <div class="card"><h2>Pending codes (early warnings)</h2><div id="codesPending" class="muted small">Not read yet.</div></div>
+    <div class="card"><h2>Permanent codes</h2><div id="codesPerm" class="muted small">Not read yet.</div></div>
+    <div class="card"><h2>Emissions readiness</h2><div id="ready" class="muted small">Not read yet.</div>
+      <p class="muted small">"Not ready" is normal for a while after the battery was disconnected or codes were cleared. These need to be ready for an emissions check.</p></div>
+    <p class="muted small">This page only reads codes. It never clears them, so nothing changes in the car.</p>
+  </section>
+
+  <section id="tab-trends" class="tab">
+    <div class="card"><h2>Long-term warnings</h2><div id="trendAlerts" class="muted small">Needs at least 3 trips.</div></div>
+    <div class="card"><h2>Over time</h2><div id="charts" class="charts"></div></div>
+    <div class="card"><h2>Trips</h2><div class="tablewrap"><table id="tripTable"></table></div>
+      <div class="row"><button id="btnExport">Export data</button><button id="btnClear">Clear history</button></div>
+      <p class="muted small">Trips are kept only in this browser on this device.</p></div>
+  </section>
+
+  <section id="tab-log" class="tab">
+    <div class="card"><h2>Reader log</h2><div id="log"></div></div>
+  </section>
+</main>
+
+<script>
+'use strict';
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const now = () => Date.now();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const h2 = n => n.toString(16).toUpperCase().padStart(2, '0');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = (v, dp = 0) => v == null || Number.isNaN(v) ? '–' : Number(v).toFixed(dp);
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+
+const logLines = [];
+function log(dir, text) {
+  const t = new Date().toLocaleTimeString();
+  logLines.push(`${t} ${dir} ${text}`);
+  if (logLines.length > 300) logLines.shift();
+  if ($('#tab-log').classList.contains('sel')) $('#log').textContent = logLines.join('\n');
+}
+
+// ---------- Bluetooth LE ELM327 link ----------
+// Readers use different service UUIDs; list the common ones so Chrome lets the page use them.
+const KNOWN_SERVICES = [0xfff0, 0xffe0, 0x18f0, 0xffb0, 0xfee7, 'e7810a71-73ae-499d-8c15-faa9aef0c3f2'];
+
+class BleLink {
+  constructor() { this.buf = ''; this.waiter = null; this.q = Promise.resolve(); this.dec = new TextDecoder(); }
+  async open() {
+    this.device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: KNOWN_SERVICES });
+    this.device.addEventListener('gattserverdisconnected', () => onLinkLost());
+    const server = await this.device.gatt.connect();
+    const services = await server.getPrimaryServices();
+    for (const s of services) {
+      const chars = await s.getCharacteristics();
+      const rx = chars.find(c => c.properties.notify || c.properties.indicate);
+      const tx = chars.find(c => c.properties.writeWithoutResponse || c.properties.write);
+      if (rx && tx) { this.rx = rx; this.tx = tx; break; }
+    }
+    if (!this.rx) throw new Error('This Bluetooth device does not look like an OBD reader (no serial service found).');
+    await this.rx.startNotifications();
+    this.rx.addEventListener('characteristicvaluechanged', e => this.onData(e.target.value));
+    this.name = this.device.name || 'OBD reader';
+  }
+  onData(dv) {
+    this.buf += this.dec.decode(dv);
+    const i = this.buf.indexOf('>');
+    if (i >= 0 && this.waiter) { const out = this.buf.slice(0, i); this.buf = ''; const w = this.waiter; this.waiter = null; w(out); }
+  }
+  async write(text) {
+    const bytes = new TextEncoder().encode(text);
+    for (let i = 0; i < bytes.length; i += 20) {
+      const chunk = bytes.slice(i, i + 20);
+      if (this.tx.properties.writeWithoutResponse && this.tx.writeValueWithoutResponse) await this.tx.writeValueWithoutResponse(chunk);
+      else await this.tx.writeValue(chunk);
+    }
+  }
+  send(cmd, timeout = 5000) {
+    const run = () => new Promise((resolve, reject) => {
+      this.buf = '';
+      const timer = setTimeout(() => { this.waiter = null; reject(new Error('No answer to ' + cmd)); }, timeout);
+      this.waiter = text => { clearTimeout(timer); resolve(text); };
+      this.write(cmd + '\r').catch(err => { clearTimeout(timer); this.waiter = null; reject(err); });
+    });
+    const p = this.q.then(run, run);
+    this.q = p.catch(() => {});
+    return p;
+  }
+  close() { try { this.device && this.device.gatt.connected && this.device.gatt.disconnect(); } catch (e) {} }
+}
+
+// ---------- demo car (simulated 2015 Mazda3 2.0 petrol) ----------
+class SimLink {
+  constructor() { this.name = 'Demo car (simulated)'; this.t0 = now(); }
+  async open() { await sleep(300); }
+  close() {}
+  t() { return (now() - this.t0) / 1000; }
+  car() {
+    const t = this.t(), on = t >= 3, run = t >= 6;
+    const coolant = run ? Math.min(91, 18 + (t - 6) * 1.0) : 18;
+    const warm = coolant >= 75;
+    const drive = run && t > 20;
+    const speed = drive ? Math.max(0, Math.round(45 + 35 * Math.sin((t - 20) / 15))) : 0;
+    const rpm = !run ? 0 : speed > 0 ? 1200 + speed * 22 + Math.random() * 60 : (warm ? 680 : 1050) + Math.random() * 30;
+    return { on, run, coolant, warm, speed, rpm,
+      load: run ? (speed > 0 ? 28 + speed / 4 : 18) : 0,
+      stft: run ? (Math.random() * 6 - 3) : 0,
+      ltft: warm ? 11.7 : 3.1,
+      throttle: run ? (speed > 0 ? 12 + speed / 8 : 3) : 0,
+      iat: 24, ambient: 17, fuel: 62, maf: run ? 2.6 + speed / 12 : 0,
+      volts: !on ? 12.31 : !run ? 12.05 : 14.25 + Math.random() * 0.1 };
+  }
+  sf(hdr, bytes) {
+    const b = [bytes.length, ...bytes];
+    while (b.length < 8) b.push(0xAA);
+    return hdr + ' ' + b.map(h2).join(' ');
+  }
+  async send(cmd) {
+    await sleep(25 + Math.random() * 25);
+    cmd = cmd.trim().toUpperCase();
+    const c = this.car();
+    if (cmd.startsWith('AT')) {
+      if (cmd === 'ATZ' || cmd === 'ATI') return 'ELM327 v1.5';
+      if (cmd === 'ATRV') return c.volts.toFixed(1) + 'V';
+      if (cmd === 'ATDPN') return 'A6';
+      return 'OK';
+    }
+    if (!c.on) return 'NO DATA';
+    const supported = [0x01,0x04,0x05,0x06,0x07,0x0B,0x0C,0x0D,0x0E,0x0F,0x10,0x11,0x1F,0x20,0x21,0x2F,0x31,0x33,0x40,0x42,0x46];
+    const bitmap = base => { let v = 0; for (const p of supported) if (p > base && p <= base + 32) v |= 1 << (32 - (p - base)); v >>>= 0; return [v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]; };
+    const ecm = bytes => this.sf('7E8', bytes);
+    if (cmd === '03') return ecm([0x43, 0x00]) + '\r' + this.sf('7E9', [0x43, 0x00]);
+    if (cmd === '07') return (c.warm && this.t() > 60 ? ecm([0x47, 0x01, 0x01, 0x71]) : ecm([0x47, 0x00])) + '\r' + this.sf('7E9', [0x47, 0x00]);
+    if (cmd === '0A') return ecm([0x4A, 0x00]);
+    if (!cmd.startsWith('01') || cmd.length !== 4) return '?';
+    const pid = parseInt(cmd.slice(2), 16);
+    const r = data => ecm([0x41, pid, ...data]);
+    const w = v => [(v >> 8) & 255, v & 255];
+    switch (pid) {
+      case 0x00: case 0x20: case 0x40: return r(bitmap(pid)) + (pid === 0 ? '\r' + this.sf('7E9', [0x41, 0x00, 0x80, 0, 0, 0]) : '');
+      case 0x01: return r([0x00, 0x07, 0x65, 0x04]);
+      case 0x04: return r([Math.round(c.load * 255 / 100)]);
+      case 0x05: return r([Math.round(c.coolant + 40)]);
+      case 0x06: return r([Math.round(c.stft * 128 / 100 + 128)]);
+      case 0x07: return r([Math.round(c.ltft * 128 / 100 + 128)]);
+      case 0x0B: return r([c.run ? 38 : 101]);
+      case 0x0C: return r(w(Math.round(c.rpm * 4)));
+      case 0x0D: return r([c.speed]);
+      case 0x0E: return r([Math.round((c.run ? 12 : 0) + 64) * 2]);
+      case 0x0F: return r([c.iat + 40]);
+      case 0x10: return r(w(Math.round(c.maf * 100)));
+      case 0x11: return r([Math.round(c.throttle * 255 / 100)]);
+      case 0x1F: return r(w(Math.round(Math.max(0, this.t() - 6))));
+      case 0x21: return r(w(0));
+      case 0x2F: return r([Math.round(c.fuel * 255 / 100)]);
+      case 0x31: return r(w(1840));
+      case 0x33: return r([101]);
+      case 0x42: return r(w(Math.round(c.volts * 1000)));
+      case 0x46: return r([c.ambient + 40]);
+      default: return 'NO DATA';
+    }
+  }
+}
+
+// ---------- OBD-II parsing ----------
+const ERR = /NO DATA|UNABLE TO CONNECT|CAN ERROR|BUS INIT|BUS ERROR|STOPPED|ERROR|^\?$|BUFFER FULL/i;
+function parseResponse(raw) {
+  // Returns Map(header -> payload bytes). Expects headers on (ATH1), 11- or 29-bit CAN.
+  const frames = new Map();
+  for (let line of raw.replace(/\r/g, '\n').split('\n')) {
+    line = line.trim();
+    if (!line || /^SEARCHING/i.test(line) || line === 'OK' || ERR.test(line)) continue;
+    const toks = line.split(/\s+/);
+    let hdr, rest;
+    if (/^[0-9A-F]{3}$/i.test(toks[0])) { hdr = toks[0].toUpperCase(); rest = toks.slice(1); }
+    else if (toks[0] === '18' && toks.length > 5) { hdr = toks.slice(0, 4).join(''); rest = toks.slice(4); }
+    else { hdr = 'ECU'; rest = toks; }
+    const bytes = rest.filter(t => /^[0-9A-F]{2}$/i.test(t)).map(t => parseInt(t, 16));
+    if (!frames.has(hdr)) frames.set(hdr, []);
+    frames.get(hdr).push(bytes);
+  }
+  const out = new Map();
+  for (const [hdr, list] of frames) {
+    if (hdr === 'ECU') { out.set(hdr, list.flat()); continue; }
+    let data = [], expected = 0;
+    for (const f of list) {
+      const type = f[0] >> 4;
+      if (type === 0) { expected = f[0] & 0x0f; data = f.slice(1, 1 + expected); }
+      else if (type === 1) { expected = ((f[0] & 0x0f) << 8) | f[1]; data = f.slice(2); }
+      else if (type === 2) data = data.concat(f.slice(1));
+    }
+    out.set(hdr, expected ? data.slice(0, expected) : data);
+  }
+  return out;
+}
+
+async function elm(cmd, timeout) {
+  log('>', cmd);
+  const raw = await state.link.send(cmd, timeout);
+  log('<', raw.trim().replace(/\s*\n\s*/g, ' | '));
+  return raw;
+}
+async function obd(mode, pid, timeout) {
+  const raw = await elm(pid == null ? mode : mode + h2(pid), timeout);
+  const want = parseInt(mode, 16) + 0x40, hits = [];
+  for (const [hdr, d] of parseResponse(raw)) if (d[0] === want && (pid == null || d[1] === pid)) hits.push({ hdr, data: d });
+  return hits;
+}
+const pickEcm = hits => hits.find(h => h.hdr === '7E8') || hits[0];
+
+const PIDS = {
+  0x0C: { key: 'rpm', name: 'Engine speed', unit: 'rpm', f: d => (d[0] * 256 + d[1]) / 4 },
+  0x0D: { key: 'speed', name: 'Speed', unit: 'km/h', f: d => d[0] },
+  0x05: { key: 'coolant', name: 'Coolant', unit: '°C', f: d => d[0] - 40 },
+  0x04: { key: 'load', name: 'Engine load', unit: '%', f: d => d[0] * 100 / 255 },
+  0x06: { key: 'stft', name: 'Short-term fuel trim', unit: '%', f: d => (d[0] - 128) * 100 / 128, dp: 1 },
+  0x07: { key: 'ltft', name: 'Long-term fuel trim', unit: '%', f: d => (d[0] - 128) * 100 / 128, dp: 1 },
+  0x11: { key: 'throttle', name: 'Throttle', unit: '%', f: d => d[0] * 100 / 255 },
+  0x42: { key: 'ecuVolt', name: 'ECU voltage', unit: 'V', f: d => (d[0] * 256 + d[1]) / 1000, dp: 2 },
+  0x0F: { key: 'iat', name: 'Intake air', unit: '°C', f: d => d[0] - 40 },
+  0x10: { key: 'maf', name: 'Air flow', unit: 'g/s', f: d => (d[0] * 256 + d[1]) / 100, dp: 1 },
+  0x2F: { key: 'fuel', name: 'Fuel level', unit: '%', f: d => d[0] * 100 / 255 },
+  0x46: { key: 'ambient', name: 'Outside air', unit: '°C', f: d => d[0] - 40 },
+  0x5C: { key: 'oil', name: 'Oil temperature', unit: '°C', f: d => d[0] - 40 },
+  0x0B: { key: 'map', name: 'Intake pressure', unit: 'kPa', f: d => d[0] },
+  0x0E: { key: 'timing', name: 'Ignition timing', unit: '°', f: d => d[0] / 2 - 64, dp: 1 },
+  0x1F: { key: 'runtime', name: 'Engine run time', unit: 's', f: d => d[0] * 256 + d[1] },
+  0x31: { key: 'distClear', name: 'Distance since codes cleared', unit: 'km', f: d => d[0] * 256 + d[1] },
+  0x21: { key: 'distMil', name: 'Distance with check-engine light on', unit: 'km', f: d => d[0] * 256 + d[1] },
+};
+const FAST = [0x0C, 0x0D, 0x05, 0x04, 0x06, 0x07, 0x11];
+const SLOW = [0x42, 0x0F, 0x10, 0x2F, 0x46, 0x5C, 0x0B, 0x0E];
+const RARE = [0x1F, 0x31, 0x21];
+
+function decodeDtcs(d) {
+  let b = d.slice(1);
+  if (b.length % 2 === 1) b = b.slice(1); // CAN responses start with a count byte
+  const out = [];
+  for (let i = 0; i + 1 < b.length; i += 2) {
+    const x = b[i], y = b[i + 1];
+    if (!x && !y) continue;
+    out.push('PCBU'[x >> 6] + ((x >> 4) & 3) + (x & 15).toString(16).toUpperCase() + h2(y));
+  }
+  return out;
+}
+function parseStatus(d) {
+  const [A, B, C, D] = d;
+  const res = { mil: !!(A & 0x80), count: A & 0x7f, mons: [] };
+  const spark = !(B & 0x08);
+  [['Misfire', 0], ['Fuel system', 1], ['Engine components', 2]].forEach(([n, i]) => { if (B & (1 << i)) res.mons.push({ name: n, ready: !(B & (1 << (i + 4))) }); });
+  const names = spark
+    ? ['Catalytic converter', 'Heated catalyst', 'Evaporative (fuel vapour) system', 'Secondary air', 'A/C refrigerant', 'Oxygen sensors', 'Oxygen sensor heaters', 'EGR / variable valve timing']
+    : ['NMHC catalyst', 'NOx/SCR', '-', 'Boost pressure', '-', 'Exhaust gas sensor', 'Particulate filter', 'EGR / VVT'];
+  for (let i = 0; i < 8; i++) if (C & (1 << i)) res.mons.push({ name: names[i], ready: !(D & (1 << i)) });
+  return res;
+}
+
+// ---------- fault code descriptions ----------
+// [description, severity 1 low / 2 medium / 3 high, advice]
+const DTC = {
+  P0010:['Intake camshaft timing actuator circuit',2,'Variable valve timing fault. Check engine oil level and condition first; low or old oil is a common cause.'],
+  P0011:['Intake cam timing over-advanced',2,'Often low or dirty oil, or a sticking oil control valve. Check oil level and change it if overdue.'],
+  P0012:['Intake cam timing over-retarded',2,'Often low or dirty oil, or a sticking oil control valve.'],
+  P0013:['Exhaust camshaft timing actuator circuit',2,'Variable valve timing fault on the exhaust cam.'],
+  P0014:['Exhaust cam timing over-advanced',2,'Check oil level and condition.'],
+  P0016:['Crankshaft / camshaft position correlation',3,'Timing chain or sensor problem. Get it checked soon; a stretched chain can cause serious engine damage.'],
+  P0030:['O2 sensor heater circuit (front)',2,'Front oxygen sensor heater fault; usually the sensor itself.'],
+  P0031:['O2 sensor heater circuit low (front)',2,'Front oxygen sensor heater; usually the sensor needs replacing.'],
+  P0032:['O2 sensor heater circuit high (front)',2,'Front oxygen sensor heater wiring or sensor.'],
+  P0036:['O2 sensor heater circuit (rear)',1,'Rear oxygen sensor heater; affects emissions monitoring only.'],
+  P0037:['O2 sensor heater circuit low (rear)',1,'Rear oxygen sensor heater.'],
+  P0038:['O2 sensor heater circuit high (rear)',1,'Rear oxygen sensor heater.'],
+  P0068:['Air flow / throttle position mismatch',2,'Possible air leak after the throttle or a dirty throttle body / MAF sensor.'],
+  P0087:['Fuel rail pressure too low',3,'Fuel delivery problem (fuel pump, filter or high-pressure pump). Can cause stalling or power loss. Get it checked.'],
+  P0088:['Fuel rail pressure too high',3,'High-pressure fuel system fault. Get it checked.'],
+  P0089:['Fuel pressure regulator performance',2,'Fuel pressure control problem on the direct-injection system.'],
+  P0091:['Fuel pressure regulator circuit low',2,'Wiring or high-pressure fuel pump control.'],
+  P0092:['Fuel pressure regulator circuit high',2,'Wiring or high-pressure fuel pump control.'],
+  P0100:['Mass air flow (MAF) sensor circuit',2,'Check the MAF plug and air intake; the sensor may need cleaning or replacing.'],
+  P0101:['MAF sensor range / performance',2,'Dirty MAF sensor or air leak. Cleaning the MAF with MAF cleaner often fixes it.'],
+  P0102:['MAF sensor low input',2,'MAF wiring or sensor.'],
+  P0103:['MAF sensor high input',2,'MAF wiring or sensor.'],
+  P0106:['Intake pressure (MAP) sensor range',2,'MAP sensor or vacuum leak.'],
+  P0107:['Intake pressure sensor low',2,'MAP sensor wiring or sensor.'],
+  P0108:['Intake pressure sensor high',2,'MAP sensor wiring or sensor.'],
+  P0111:['Intake air temperature sensor range',1,'IAT sensor (often built into the MAF).'],
+  P0112:['Intake air temperature sensor low',1,'IAT sensor or wiring.'],
+  P0113:['Intake air temperature sensor high',1,'IAT sensor or wiring; check the plug.'],
+  P0115:['Coolant temperature sensor circuit',2,'Coolant sensor or wiring. The temperature gauge may be wrong; watch for overheating.'],
+  P0116:['Coolant temperature sensor range',2,'Coolant sensor or a stuck thermostat.'],
+  P0117:['Coolant temperature sensor low',2,'Coolant sensor or wiring.'],
+  P0118:['Coolant temperature sensor high',2,'Coolant sensor or wiring.'],
+  P0122:['Throttle position sensor A low',3,'Electronic throttle fault; the car may go into reduced power. Get it checked.'],
+  P0123:['Throttle position sensor A high',3,'Electronic throttle fault; may cause reduced power.'],
+  P0125:['Coolant too cold for closed-loop fuel control',2,'Usually a thermostat stuck open, or a coolant sensor fault.'],
+  P0128:['Coolant below thermostat regulating temperature',2,'Thermostat stuck open (engine warms up slowly). Replace the thermostat; it also hurts fuel economy.'],
+  P0130:['O2 sensor circuit (front)',2,'Front oxygen sensor or wiring.'],
+  P0131:['O2 sensor low voltage (front)',2,'Front oxygen sensor, or an exhaust leak before it.'],
+  P0132:['O2 sensor high voltage (front)',2,'Front oxygen sensor or wiring.'],
+  P0133:['O2 sensor slow response (front)',2,'Ageing front oxygen sensor; replace it to protect the catalytic converter.'],
+  P0134:['O2 sensor no activity (front)',2,'Front oxygen sensor or its heater.'],
+  P0136:['O2 sensor circuit (rear)',1,'Rear oxygen sensor or wiring.'],
+  P0137:['O2 sensor low voltage (rear)',1,'Rear oxygen sensor or exhaust leak.'],
+  P0138:['O2 sensor high voltage (rear)',1,'Rear oxygen sensor.'],
+  P0139:['O2 sensor slow response (rear)',1,'Ageing rear oxygen sensor.'],
+  P0171:['System too lean',2,'The engine is getting more air or less fuel than it should. Common causes: an air or vacuum leak (intake hoses, PCV hose), a dirty MAF sensor, or weak fuel delivery. Fix it before it causes misfires.'],
+  P0172:['System too rich',2,'Too much fuel: leaking injector, faulty purge valve, dirty MAF or O2 sensor. Wastes fuel and can damage the catalytic converter.'],
+  P0191:['Fuel rail pressure sensor range',2,'Fuel pressure sensor or fuel delivery.'],
+  P0192:['Fuel rail pressure sensor low',2,'Fuel pressure sensor or wiring.'],
+  P0193:['Fuel rail pressure sensor high',2,'Fuel pressure sensor or wiring.'],
+  P0201:['Injector circuit, cylinder 1',3,'Injector or wiring on cylinder 1; usually causes a misfire.'],
+  P0202:['Injector circuit, cylinder 2',3,'Injector or wiring on cylinder 2.'],
+  P0203:['Injector circuit, cylinder 3',3,'Injector or wiring on cylinder 3.'],
+  P0204:['Injector circuit, cylinder 4',3,'Injector or wiring on cylinder 4.'],
+  P0217:['Engine overheating',3,'Stop driving when it is safe. Let the engine cool, then check the coolant level (never open a hot radiator cap).'],
+  P0219:['Engine over-speed',2,'The engine went past its rev limit.'],
+  P0221:['Throttle position sensor B range',3,'Electronic throttle fault; may cause reduced power.'],
+  P0300:['Random / multiple misfires',3,'Misfiring damages the catalytic converter. Common causes: worn spark plugs, a failing ignition coil, carbon build-up or an air leak. If the check-engine light flashes, drive gently and get it checked.'],
+  P0301:['Misfire, cylinder 1',3,'Swap the cylinder 1 coil with another; if the misfire moves, the coil is bad. Otherwise check the plug and injector.'],
+  P0302:['Misfire, cylinder 2',3,'Check the coil, spark plug and injector on cylinder 2.'],
+  P0303:['Misfire, cylinder 3',3,'Check the coil, spark plug and injector on cylinder 3.'],
+  P0304:['Misfire, cylinder 4',3,'Check the coil, spark plug and injector on cylinder 4.'],
+  P0327:['Knock sensor circuit low',2,'Knock sensor or wiring; engine may lose some power.'],
+  P0328:['Knock sensor circuit high',2,'Knock sensor or wiring.'],
+  P0335:['Crankshaft position sensor circuit',3,'Can cause stalling or no-start. Get it checked soon.'],
+  P0336:['Crankshaft position sensor range',3,'Can cause stalling or no-start.'],
+  P0340:['Camshaft position sensor circuit',3,'Can cause hard starting or stalling.'],
+  P0341:['Camshaft position sensor range',2,'Cam sensor, or timing chain wear.'],
+  P0351:['Ignition coil A circuit',3,'Ignition coil cylinder 1; usually causes misfires.'],
+  P0352:['Ignition coil B circuit',3,'Ignition coil cylinder 2.'],
+  P0353:['Ignition coil C circuit',3,'Ignition coil cylinder 3.'],
+  P0354:['Ignition coil D circuit',3,'Ignition coil cylinder 4.'],
+  P0401:['EGR flow insufficient',2,'Exhaust gas recirculation valve or passages clogged with carbon.'],
+  P0403:['EGR control circuit',2,'EGR valve or wiring.'],
+  P0420:['Catalytic converter efficiency below threshold',2,'The catalytic converter is wearing out, or a rear O2 sensor is faulty. Fix any misfire codes first. Will fail an emissions check.'],
+  P0441:['Evaporative system incorrect purge flow',1,'Purge valve or hose. Affects emissions, not driving.'],
+  P0442:['Evaporative system small leak',1,'Check the fuel cap seal first, then EVAP hoses.'],
+  P0443:['Evaporative purge valve circuit',1,'Purge valve or wiring.'],
+  P0455:['Evaporative system large leak',1,'Most often a loose or missing fuel cap. Tighten it until it clicks.'],
+  P0456:['Evaporative system very small leak',1,'Fuel cap seal or a small EVAP hose crack.'],
+  P0457:['Evaporative leak (fuel cap loose or off)',1,'Tighten the fuel cap until it clicks. The code clears by itself after several drives.'],
+  P0461:['Fuel level sensor range',1,'Fuel gauge sender; the gauge may read wrong.'],
+  P0463:['Fuel level sensor high',1,'Fuel gauge sender or wiring.'],
+  P0480:['Cooling fan control circuit',3,'The radiator fan may not switch on. Watch the temperature in traffic.'],
+  P0500:['Vehicle speed sensor',2,'Speed signal problem; can affect the speedo, ABS and shifting.'],
+  P0504:['Brake switch A/B correlation',2,'Brake light switch; can also disable cruise control and i-stop.'],
+  P0506:['Idle speed lower than expected',2,'Dirty throttle body or air leak.'],
+  P0507:['Idle speed higher than expected',2,'Air leak or dirty throttle body.'],
+  P0532:['A/C pressure sensor low',1,'A/C may be low on refrigerant.'],
+  P0533:['A/C pressure sensor high',1,'A/C pressure sensor or overcharged system.'],
+  P0562:['System voltage low',3,'Weak battery or charging fault. Get the battery and alternator tested; i-stop batteries need an i-stop-rated replacement.'],
+  P0563:['System voltage high',3,'Charging system over-voltage; can damage electronics. Get it checked.'],
+  P0571:['Brake switch A circuit',2,'Brake light switch; can disable cruise and i-stop.'],
+  P0600:['Engine computer communication link',3,'Module communication fault. Get it diagnosed.'],
+  P0601:['Engine computer memory checksum',3,'Engine computer fault.'],
+  P0603:['Engine computer keep-alive memory',2,'Often appears after the battery was disconnected; clears itself if it does not come back.'],
+  P0606:['Engine computer processor',3,'Engine computer fault.'],
+  P0615:['Starter relay circuit',2,'Starter relay or wiring; may cause no-start.'],
+  P0700:['Transmission control system fault',3,'The transmission computer has its own fault stored. Have the transmission scanned.'],
+  P0705:['Transmission range sensor',2,'Gear selector position sensor.'],
+  P0710:['Transmission fluid temperature sensor',2,'Fluid temperature sensor or wiring.'],
+  P0715:['Transmission input speed sensor',2,'Can cause harsh or wrong shifts.'],
+  P0720:['Transmission output speed sensor',2,'Can cause harsh or wrong shifts.'],
+  P0730:['Incorrect gear ratio',3,'Transmission slipping. Check fluid and get it checked.'],
+  P0740:['Torque converter clutch circuit',2,'Torque converter lock-up solenoid.'],
+  P0741:['Torque converter clutch stuck off',2,'Torque converter lock-up not engaging.'],
+  P0750:['Shift solenoid A',2,'Transmission shift solenoid.'],
+  P0755:['Shift solenoid B',2,'Transmission shift solenoid.'],
+  P0760:['Shift solenoid C',2,'Transmission shift solenoid.'],
+  P0765:['Shift solenoid D',2,'Transmission shift solenoid.'],
+  P0850:['Park / neutral switch',2,'Park/neutral switch; can affect starting and i-stop.'],
+  P2004:['Intake runner (tumble valve) stuck open',2,'Intake tumble control valve; often carbon build-up.'],
+  P2008:['Intake runner (tumble valve) control circuit',2,'Intake tumble control valve or wiring.'],
+  P2096:['Post-catalyst fuel trim too lean',2,'Exhaust leak, or ageing O2 sensors.'],
+  P2097:['Post-catalyst fuel trim too rich',2,'Ageing O2 sensors or catalytic converter.'],
+  P2135:['Throttle position sensor A/B correlation',3,'Electronic throttle fault; reduced power likely.'],
+  P2138:['Accelerator pedal sensor D/E correlation',3,'Accelerator pedal sensor; reduced power likely.'],
+  P2187:['System too lean at idle',2,'Usually a vacuum or intake air leak (shows most at idle).'],
+  P2188:['System too rich at idle',2,'Purge valve stuck open or leaking injector.'],
+  P2195:['O2 sensor signal stuck lean (front)',2,'Front O2 sensor or an air leak.'],
+  P2196:['O2 sensor signal stuck rich (front)',2,'Front O2 sensor.'],
+  P2502:['Charging system voltage',3,'Alternator or battery problem. Get the charging system tested.'],
+  P2503:['Charging system voltage low',3,'Alternator not charging enough, or a weak battery.'],
+  P2504:['Charging system voltage high',3,'Alternator over-charging.'],
+  U0073:['Control module communication bus off',3,'Network fault between modules.'],
+  U0100:['Lost communication with engine computer',3,'Network or power fault to the engine computer.'],
+  U0101:['Lost communication with transmission computer',3,'Network or power fault to the transmission computer.'],
+  U0121:['Lost communication with ABS module',3,'ABS may be disabled. Get it checked.'],
+  U0140:['Lost communication with body control module',2,'Network or power fault.'],
+  U0155:['Lost communication with instrument cluster',2,'Network or power fault.'],
+};
+const AREA = [
+  [/^P0[01]/, 'Air / fuel or valve timing'], [/^P02/, 'Fuel injection'], [/^P03/, 'Ignition or misfire'],
+  [/^P04/, 'Emissions controls'], [/^P05/, 'Speed, idle or electrical inputs'], [/^P06/, 'Engine computer'],
+  [/^P0[789]/, 'Transmission'], [/^P[123]/, 'Manufacturer or extended engine code'],
+  [/^U/, 'Communication between modules'], [/^B/, 'Body'], [/^C/, 'Chassis (brakes, steering, suspension)'],
+];
+function describe(code) {
+  const d = DTC[code];
+  if (d) return { text: d[0], sev: d[1], advice: d[2] };
+  const area = (AREA.find(([re]) => re.test(code)) || [null, 'Unknown area'])[1];
+  return { text: area + ' (no description built in)', sev: 2, advice: 'Search this code together with "Mazda3 2015" for details, or ask a mechanic.' };
+}
+
+// ---------- state ----------
+const state = {
+  link: null, demo: false, polling: false, carOnline: false,
+  supported: new Set(), live: {}, voltSamples: [],
+  status: null, codes: { stored: [], pending: [], perm: [] }, codesRead: false,
+  alerts: new Map(), trip: null,
+};
+let wakeLock = null;
+
+function setStatus(text, cls = '') { const s = $('#status'); s.textContent = text; s.className = 'pill ' + cls; }
+function banner(text) { const b = $('#banner'); b.textContent = text || ''; b.style.display = text ? 'block' : 'none'; }
+
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (state.link && document.visibilityState === 'visible') keepAwake(); });
+
+// ---------- connect / poll ----------
+async function connect(demo) {
+  banner('');
+  if (!demo && !navigator.bluetooth) {
+    banner('This browser cannot use Bluetooth. Open this page in Chrome on Android (or Chrome on a laptop) from its https:// address.');
+    return;
+  }
+  const link = demo ? new SimLink() : new BleLink();
+  setStatus('Connecting…');
+  try { await link.open(); }
+  catch (e) { setStatus('Not connected'); if (e.name !== 'NotFoundError') banner('Could not connect: ' + e.message); return; }
+  state.link = link; state.demo = demo;
+  state.supported = new Set(); state.live = {}; state.alerts = new Map(); state.codes = { stored: [], pending: [], perm: [] };
+  state.codesRead = false; state.status = null; state.carOnline = false; state.voltSamples = [];
+  setStatus(link.name, 'on');
+  $('#btnConnect').disabled = $('#btnDemo').disabled = true; $('#btnStop').disabled = false;
+  keepAwake();
+  try {
+    try { await elm('ATZ', 3000); } catch (e) {}
+    for (const c of ['ATE0', 'ATL0', 'ATS1', 'ATH1', 'ATAT1', 'ATSP0']) await elm(c, 3000);
+  } catch (e) { banner('The reader did not respond to setup commands: ' + e.message); return disconnect(); }
+  startTrip();
+  render();
+  pollLoop();
+}
+
+async function detectCar() {
+  const hits = await obd('01', 0x00, 10000).catch(() => []);
+  const h = pickEcm(hits);
+  if (!h) return false;
+  const sup = new Set();
+  let bits = h.data.slice(2, 6), base = 0;
+  while (true) {
+    const v = ((bits[0] << 24) | (bits[1] << 16) | (bits[2] << 8) | bits[3]) >>> 0;
+    for (let i = 0; i < 32; i++) if (v & (1 << (31 - i))) sup.add(base + i + 1);
+    base += 0x20;
+    if (!sup.has(base) || base > 0x40) break;
+    const next = pickEcm(await obd('01', base).catch(() => []));
+    if (!next) break;
+    bits = next.data.slice(2, 6);
+  }
+  state.supported = sup;
+  try { const p = await elm('ATDPN', 2000); log('i', 'Protocol ' + p.trim()); } catch (e) {}
+  return true;
+}
+
+async function readPid(pid) {
+  const def = PIDS[pid];
+  const h = pickEcm(await obd('01', pid));
+  state.live[def.key] = h ? def.f(h.data.slice(2)) : null;
+}
+async function readBattery() {
+  const raw = await elm('ATRV', 2000);
+  const m = raw.match(/(\d+(?:\.\d+)?)\s*V/i);
+  if (m) {
+    state.live.battery = parseFloat(m[1]);
+    state.live.batteryAt = now();
+    state.voltSamples.push([now(), state.live.battery]);
+    state.voltSamples = state.voltSamples.filter(([t]) => now() - t < 15000);
+  }
+}
+async function readCodes() {
+  const st = pickEcm(await obd('01', 0x01));
+  if (st) state.status = parseStatus(st.data.slice(2));
+  const all = async mode => { const s = new Set(); for (const h of await obd(mode, null)) decodeDtcs(h.data).forEach(c => s.add(c)); return [...s]; };
+  state.codes.stored = await all('03');
+  state.codes.pending = await all('07');
+  state.codes.perm = await all('0A').catch(() => []);
+  state.codesRead = true;
+  for (const pid of RARE) if (state.supported.has(pid)) await readPid(pid);
+}
+
+async function pollLoop() {
+  state.polling = true;
+  let lastSlow = 0, lastCodes = 0, lastProbe = 0;
+  while (state.polling && state.link) {
+    try {
+      if (!state.carOnline) {
+        await readBattery();
+        if (now() - lastProbe > 4000) {
+          lastProbe = now();
+          state.carOnline = await detectCar();
+          if (!state.carOnline) $('#healthSub').textContent = 'Reader connected. The car is not answering yet (ignition off?). Battery voltage is still being read.';
+        }
+      } else {
+        for (const pid of FAST) if (state.supported.has(pid)) await readPid(pid);
+        const running = state.live.rpm > 400;
+        if (!running || now() - lastSlow > 5000) await readBattery();
+        if (now() - lastSlow > 5000) { for (const pid of SLOW) if (state.supported.has(pid)) await readPid(pid); lastSlow = now(); }
+        if (now() - lastCodes > 60000) { await readCodes(); lastCodes = now(); }
+        if (state.live.rpm == null && state.live.speed == null && state.live.coolant == null) { state.carOnline = false; log('i', 'Car stopped answering'); }
+      }
+      updateTrip(); evaluate(); render();
+    } catch (e) {
+      log('!', e.message);
+      if (!state.link) break;
+      await sleep(1000);
+    }
+    await sleep(state.carOnline ? 150 : 600);
+  }
+}
+
+function disconnect() {
+  state.polling = false;
+  if (state.link) state.link.close();
+  state.link = null;
+  saveTrip(true);
+  state.demo = false;
+  try { wakeLock && wakeLock.release(); } catch (e) {}
+  setStatus('Not connected');
+  $('#btnConnect').disabled = $('#btnDemo').disabled = false; $('#btnStop').disabled = true;
+  render();
+}
+function onLinkLost() {
+  if (!state.link) return;
+  log('!', 'Reader disconnected');
+  disconnect();
+  setStatus('Reader disconnected', 'err');
+}
+
+// ---------- trip tracking ----------
+function startTrip() {
+  state.trip = { id: now(), demo: state.demo, start: now(), lastT: now(), dist: 0, engineStartAt: null, coldStart: false,
+    restingV: null, crankV: null, warmMin: null, maxCoolant: null, runV: [], minRunV: null, ltftWarm: [], idleRpm: [],
+    codes: new Set(), lastSave: now(), lastBatteryAt: 0 };
+}
+function updateTrip() {
+  const T = state.trip, L = state.live, t = now();
+  if (!T) return;
+  const dt = (t - T.lastT) / 1000; T.lastT = t;
+  const running = L.rpm > 400;
+  if (L.speed != null && running) T.dist += L.speed * dt / 3600;
+  // Resting voltage: only while the car is not answering (ignition off). Keep the highest reading, because the
+  // ignition can come on a few seconds before the car first answers, and its load pulls the voltage down.
+  if (!state.carOnline && !T.engineStartAt && L.battery != null) T.restingV = Math.max(T.restingV ?? 0, L.battery);
+  if (running && !T.engineStartAt) {
+    T.engineStartAt = t;
+    T.coldStart = L.coolant != null && L.coolant < 50;
+    const s = state.voltSamples.filter(([ts]) => t - ts < 8000).map(([, v]) => v);
+    if (s.length) T.crankV = Math.min(...s);
+  }
+  if (L.coolant != null) T.maxCoolant = Math.max(T.maxCoolant ?? -99, L.coolant);
+  if (T.coldStart && T.warmMin == null && L.coolant >= 80) T.warmMin = (t - T.engineStartAt) / 60000;
+  if (running && L.batteryAt && L.batteryAt !== T.lastBatteryAt) {
+    T.lastBatteryAt = L.batteryAt; T.runV.push(L.battery);
+    T.minRunV = Math.min(T.minRunV ?? 99, L.battery);
+  }
+  if (running && L.coolant >= 80 && L.ltft != null) T.ltftWarm.push(L.ltft);
+  if (running && L.coolant >= 80 && L.speed === 0 && L.rpm != null) T.idleRpm.push(L.rpm);
+  for (const c of [...state.codes.stored, ...state.codes.pending]) T.codes.add(c);
+  if (T.ltftWarm.length > 4000) T.ltftWarm = T.ltftWarm.slice(-2000);
+  if (T.idleRpm.length > 4000) T.idleRpm = T.idleRpm.slice(-2000);
+  if (t - T.lastSave > 30000) saveTrip(false);
+}
+function tripSummary(T) {
+  return { id: T.id, date: new Date(T.start).toISOString(), mins: (T.lastT - T.start) / 60000, km: T.dist,
+    restingV: T.restingV, crankV: T.crankV, avgRunV: avg(T.runV), minRunV: T.minRunV, warmMin: T.warmMin,
+    maxCoolant: T.maxCoolant, ltft: avg(T.ltftWarm), idleRpm: avg(T.idleRpm), codes: [...T.codes] };
+}
+const HIST_KEY = 'mazda3health.trips';
+function loadHistory() { try { return JSON.parse(localStorage.getItem(HIST_KEY)) || []; } catch (e) { return []; } }
+function storeHistory(h) { try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(-300))); } catch (e) {} }
+function saveTrip() {
+  const T = state.trip;
+  if (!T || T.demo || !T.engineStartAt) return;
+  T.lastSave = now();
+  const h = loadHistory().filter(x => x.id !== T.id);
+  h.push(tripSummary(T));
+  storeHistory(h);
+}
+function demoHistory() {
+  const out = [], day = 86400000;
+  for (let i = 0; i < 10; i++) out.push({ id: i, date: new Date(now() - (10 - i) * 3 * day).toISOString(), mins: 18 + (i % 3) * 7, km: 9 + (i % 4) * 6,
+    restingV: 12.66 - i * 0.04, crankV: 10.6 - i * 0.07, avgRunV: 14.2, minRunV: 13.9, warmMin: 6 + (i % 2), maxCoolant: 94,
+    ltft: 2.5 + i * 0.95, idleRpm: 680, codes: i > 7 ? ['P0171'] : [] });
+  return out;
+}
+
+// ---------- warnings ----------
+const holds = {};
+function held(id, active, ms) {
+  if (!active) { delete holds[id]; return false; }
+  if (!holds[id]) holds[id] = now();
+  return now() - holds[id] >= ms;
+}
+function rule(id, active, level, title, detail) {
+  const a = state.alerts.get(id);
+  if (active) {
+    if (!a) {
+      state.alerts.set(id, { id, level, title, detail, first: now(), active: true });
+      if (level === 'warn' && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    } else { a.active = true; a.detail = detail; a.level = level === 'warn' ? 'warn' : a.level; }
+  } else if (a) a.active = false;
+}
+function evaluate() {
+  const L = state.live, T = state.trip || {};
+  const running = L.rpm > 400, warm = L.coolant >= 75;
+  const v = L.battery;
+  // Battery and charging
+  rule('rest-low', T.restingV != null && T.restingV < 12.2, 'warn', 'Battery low',
+    `Resting voltage ${fmt(T.restingV, 2)} V (healthy: 12.4–12.8 V). Have the battery tested soon; a Mazda3 with i-stop needs an i-stop-rated battery.`);
+  rule('rest-weak', T.restingV != null && T.restingV >= 12.2 && T.restingV < 12.4, 'caution', 'Battery not fully charged',
+    `Resting voltage ${fmt(T.restingV, 2)} V (healthy: 12.4–12.8 V). Short trips can cause this; if it keeps happening the battery is getting weak.`);
+  rule('crank-low', T.crankV != null && T.crankV < 9.6, 'warn', 'Battery struggled to start the car',
+    `Voltage dropped to ${fmt(T.crankV, 1)} V while starting (should stay above about 9.6 V). The battery is likely near the end of its life.`);
+  rule('chg-low', running && held('chg-low', v != null && v < 12.3, 90000), 'warn', 'Charging voltage low',
+    `${fmt(v, 2)} V with the engine running. The alternator may not be charging. Mazda's smart charging varies the voltage, but it should not stay this low.`);
+  rule('chg-high', running && held('chg-high', v != null && v > 15.3, 30000), 'warn', 'Charging voltage too high',
+    `${fmt(v, 2)} V with the engine running. Over-charging can damage the battery and electronics. Get the charging system checked.`);
+  // Temperature
+  rule('hot', held('hot', L.coolant >= 110, 15000), 'warn', 'Engine overheating',
+    `Coolant ${fmt(L.coolant)} °C. Pull over when it is safe and turn the engine off. Check the coolant level only once it has cooled.`);
+  rule('warmish', !(L.coolant >= 110) && held('warmish', L.coolant >= 104, 30000), 'caution', 'Engine running hot',
+    `Coolant ${fmt(L.coolant)} °C (normal is about 85–100 °C). Watch it; check the coolant level and radiator fan.`);
+  rule('thermo-open', T.warmMin != null && held('thermo', L.coolant < 75 && L.speed > 50, 120000), 'caution', 'Engine cooling down while driving',
+    `Coolant dropped to ${fmt(L.coolant)} °C at speed after warming up. The thermostat may be stuck open.`);
+  rule('slow-warm', T.coldStart && T.warmMin == null && T.engineStartAt && now() - T.engineStartAt > 15 * 60000 && L.coolant < 75 && !(L.ambient < 5), 'caution', 'Engine slow to warm up',
+    `Still ${fmt(L.coolant)} °C after 15 minutes. The thermostat may be stuck open (hurts fuel economy and heater output).`);
+  rule('oil-hot', held('oil', L.oil >= 130, 30000), 'warn', 'Oil temperature high', `Oil at ${fmt(L.oil)} °C. Ease off and let it cool.`);
+  // Fuel trims (engine warm and running)
+  const trimsOk = running && warm && L.ltft != null;
+  const lean = L.ltft > 0;
+  const trimWhy = lean
+    ? 'The engine is adding fuel, which means it is seeing extra air or not enough fuel: an air/vacuum leak (intake or PCV hoses), a dirty MAF sensor, or weak fuel delivery.'
+    : 'The engine is removing fuel, which means too much fuel is getting in: a leaking injector, purge valve stuck open, or a faulty sensor.';
+  const lt = Math.abs(L.ltft ?? 0), total = Math.abs((L.ltft ?? 0) + (L.stft ?? 0));
+  rule('trim-warn', trimsOk && held('trim-warn', lt >= 15 || total >= 22, 60000), 'warn', `Fuel mixture well off (running ${lean ? 'lean' : 'rich'})`,
+    `Long-term fuel trim ${fmt(L.ltft, 1)} %. ${trimWhy} Get it checked before it causes misfires.`);
+  rule('trim-caution', trimsOk && !(lt >= 15) && held('trim-caution', lt >= 10, 60000), 'caution', `Fuel mixture drifting (running ${lean ? 'lean' : 'rich'})`,
+    `Long-term fuel trim ${fmt(L.ltft, 1)} % (normal is within about ±5 %). ${trimWhy}`);
+  rule('idle-high', held('idle', running && warm && L.speed === 0 && L.rpm > 1100, 60000), 'caution', 'High idle speed',
+    `Idling at ${fmt(L.rpm)} rpm when warm (normal is about 650–750). Possible air leak or dirty throttle body.`);
+  // Check-engine light and codes
+  rule('mil', state.status && state.status.mil, 'warn', 'Check-engine light is on', 'See the Fault codes tab for what the car reported.');
+  for (const c of state.codes.stored) {
+    const d = describe(c);
+    rule('dtc-' + c, true, d.sev >= 3 ? 'warn' : 'caution', `Fault ${c}: ${d.text}`, d.advice);
+  }
+  for (const c of state.codes.pending) {
+    if (state.codes.stored.includes(c)) continue;
+    const d = describe(c);
+    rule('pend-' + c, true, 'caution', `Early warning ${c}: ${d.text}`, 'The car has seen this once but has not turned on the warning light yet. ' + d.advice);
+  }
+  for (const [id, a] of state.alerts) {
+    if (id.startsWith('dtc-') && !state.codes.stored.includes(id.slice(4))) a.active = false;
+    if (id.startsWith('pend-') && !state.codes.pending.includes(id.slice(5))) a.active = false;
+  }
+}
+function trendAlerts(h) {
+  const out = [];
+  const series = k => h.map(x => x[k]).filter(x => x != null);
+  const rest = series('restingV');
+  if (rest.length >= 3) {
+    const last = avg(rest.slice(-3)), first = avg(rest.slice(0, 3));
+    if (last < 12.35) out.push(['caution', 'Battery getting weaker', `Resting voltage has averaged ${last.toFixed(2)} V over the last 3 trips (healthy: 12.4–12.8 V). Get it tested before winter or a long trip.`]);
+    else if (rest.length >= 6 && first - last >= 0.25) out.push(['caution', 'Battery voltage trending down', `Down from ${first.toFixed(2)} V to ${last.toFixed(2)} V. Keep an eye on it.`]);
+  }
+  const crank = series('crankV');
+  if (crank.length >= 3 && avg(crank.slice(-3)) < 9.8) out.push(['caution', 'Starting voltage dropping', `Lowest voltage while starting has averaged ${avg(crank.slice(-3)).toFixed(1)} V lately. The battery is ageing.`]);
+  const lt = series('ltft');
+  if (lt.length >= 3) {
+    const last = avg(lt.slice(-3)), first = avg(lt.slice(0, 3));
+    if (Math.abs(last) >= 8) out.push(['caution', 'Fuel trim drifting over time', `Long-term fuel trim has averaged ${last.toFixed(1)} % recently${lt.length >= 6 ? ` (was ${first.toFixed(1)} %)` : ''}. ${last > 0 ? 'Usually an air leak or dirty MAF sensor' : 'Usually too much fuel getting in'}; worth checking before a code appears.`]);
+  }
+  const wm = series('warmMin');
+  if (wm.length >= 4) {
+    const last = avg(wm.slice(-3)), first = avg(wm.slice(0, wm.length - 3));
+    if (last > 12 && last > first * 1.4) out.push(['caution', 'Warm-up getting slower', `The engine now takes about ${last.toFixed(0)} minutes to warm up (was ${first.toFixed(0)}). The thermostat may be sticking open.`]);
+  }
+  const mc = series('maxCoolant');
+  if (mc.slice(-3).some(x => x >= 106)) out.push(['caution', 'Ran hot recently', 'Coolant reached 106 °C or more on a recent trip. Check the coolant level and radiator fan.']);
+  const codes = new Set(h.slice(-5).flatMap(x => x.codes || []));
+  if (codes.size) out.push(['info', 'Codes seen on recent trips', [...codes].map(c => `${c} (${describe(c).text})`).join(', ')]);
+  return out;
+}
+
+// ---------- rendering ----------
+function render() {
+  const L = state.live, T = state.trip;
+  const alerts = [...state.alerts.values()].sort((a, b) => (b.active - a.active) || (rank(b.level) - rank(a.level)));
+  const worst = alerts.filter(a => a.active).reduce((w, a) => Math.max(w, rank(a.level)), 0);
+  const dot = $('#healthDot');
+  if (!state.link) {
+    dot.className = 'dot'; $('#healthText').textContent = T ? 'Disconnected' : 'Not connected';
+    $('#healthSub').textContent = T ? 'Tap Connect reader to start again. Warnings from the last trip are kept below.' : $('#healthSub').textContent;
+  }
+  else if (!state.carOnline) { dot.className = 'dot'; $('#healthText').textContent = 'Waiting for the car'; }
+  else {
+    dot.className = 'dot ' + (worst >= 3 ? 'warn' : worst === 2 ? 'caution' : 'ok');
+    $('#healthText').textContent = worst >= 3 ? 'Needs attention' : worst === 2 ? 'Keep an eye on it' : 'All good';
+    $('#healthSub').textContent = state.demo ? 'Demo car: simulated data, not saved.' : (state.codesRead ? 'Codes checked ' + new Date().toLocaleTimeString() : 'Reading fault codes…');
+  }
+  $('#alerts').innerHTML = alerts.length ? alerts.map(a => `<div class="alert ${a.level}"><b>${esc(a.title)}</b><span class="when">${a.active ? 'Now' : 'Earlier this trip'} · since ${new Date(a.first).toLocaleTimeString()}</span><p>${esc(a.detail)}</p></div>`).join('') : '<div class="muted small">No warnings.</div>';
+
+  const tiles = [];
+  if (L.battery != null) tiles.push(tile('Battery', fmt(L.battery, 2), 'V', L.battery < 12.2 ? 'warn' : ''));
+  for (const pid of [...FAST, ...SLOW]) {
+    const d = PIDS[pid];
+    if (!state.supported.has(pid) || pid === 0x42) continue;
+    const val = L[d.key];
+    let cls = '';
+    if (d.key === 'coolant' && val >= 104) cls = val >= 110 ? 'warn' : 'caution';
+    if (d.key === 'ltft' && Math.abs(val) >= 10 && L.coolant >= 75) cls = Math.abs(val) >= 15 ? 'warn' : 'caution';
+    tiles.push(tile(d.name, fmt(val, d.dp || 0), d.unit, cls));
+  }
+  $('#tiles').innerHTML = tiles.join('') || '<div class="muted small">No readings yet.</div>';
+
+  if (T) {
+    const s = tripSummary(T);
+    $('#trip').innerHTML = [
+      tile('Time', fmt(s.mins, 0), 'min'), tile('Distance', fmt(s.km, 1), 'km'),
+      tile('Resting battery', fmt(s.restingV, 2), 'V'), tile('While starting', fmt(s.crankV, 1), 'V'),
+      tile('Warm-up', fmt(s.warmMin, 1), 'min'), tile('Hottest', fmt(s.maxCoolant), '°C'),
+      tile('Avg fuel trim', fmt(s.ltft, 1), '%'), tile('Warm idle', fmt(s.idleRpm), 'rpm'),
+    ].join('');
+  }
+
+  // Codes tab
+  if (state.status) {
+    $('#mil').innerHTML = state.status.mil ? '<b style="color:var(--warn)">On</b>: the car has a confirmed fault.' : '<b style="color:var(--ok)">Off</b>';
+    $('#ready').innerHTML = '<div class="mons">' + state.status.mons.map(m => `<div class="${m.ready ? 'y' : 'n'}">${m.ready ? '✓' : '…'} ${esc(m.name)}${m.ready ? '' : ' (not ready)'}</div>`).join('') + '</div>';
+  }
+  if (state.codesRead) {
+    $('#codesStored').innerHTML = codeList(state.codes.stored, 'No stored codes.');
+    $('#codesPending').innerHTML = codeList(state.codes.pending, 'No pending codes.');
+    $('#codesPerm').innerHTML = codeList(state.codes.perm, 'No permanent codes.');
+  }
+  renderTrends();
+}
+const rank = l => ({ warn: 3, caution: 2, info: 1 }[l] || 0);
+function tile(k, v, u, cls = '') { return `<div class="tile ${cls}"><div class="k">${esc(k)}</div><span class="v">${v}</span><span class="u">${esc(u)}</span></div>`; }
+function codeList(codes, empty) {
+  if (!codes.length) return `<div class="muted small">${empty}</div>`;
+  return codes.map(c => {
+    const d = describe(c);
+    const sev = ['', 'Minor', 'Moderate', 'Serious'][d.sev];
+    return `<div class="code"><span class="id">${c}</span><div><b>${esc(d.text)}</b><span class="tag">${sev}</span><div class="small muted">${esc(d.advice)}</div></div></div>`;
+  }).join('');
+}
+function spark(vals) {
+  const v = vals.filter(x => x != null);
+  if (v.length < 2) return '<svg></svg>';
+  const min = Math.min(...v), max = Math.max(...v), span = max - min || 1;
+  const pts = v.map((x, i) => `${(i / (v.length - 1)) * 100},${42 - ((x - min) / span) * 38}`).join(' ');
+  return `<svg viewBox="0 0 100 46" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#5aa9f7" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function renderTrends() {
+  const h = state.demo ? demoHistory() : loadHistory();
+  const ta = trendAlerts(h);
+  $('#trendAlerts').innerHTML = h.length < 3 ? `<div class="muted small">Needs at least 3 trips (${h.length} so far).${state.demo ? '' : ' Trips are saved automatically while connected.'}</div>`
+    : ta.length ? ta.map(([l, t, d]) => `<div class="alert ${l}"><b>${esc(t)}</b><p>${esc(d)}</p></div>`).join('') : '<div class="muted small">Nothing drifting. 👍</div>';
+  const chart = (k, label, unit, dp) => {
+    const vals = h.map(x => x[k]);
+    const last = vals.filter(x => x != null).slice(-1)[0];
+    return `<div class="chart"><div class="k">${label}</div><div class="v">${fmt(last, dp)} ${unit}</div>${spark(vals)}</div>`;
+  };
+  $('#charts').innerHTML = h.length ? [chart('restingV', 'Resting battery', 'V', 2), chart('crankV', 'Voltage while starting', 'V', 1),
+    chart('ltft', 'Average fuel trim (warm)', '%', 1), chart('warmMin', 'Warm-up time', 'min', 1), chart('maxCoolant', 'Hottest coolant', '°C', 0)].join('')
+    : '<div class="muted small">No trips yet.</div>';
+  const rows = h.slice(-15).reverse().map(x => `<tr><td>${new Date(x.date).toLocaleDateString()}</td><td>${fmt(x.km, 1)}</td><td>${fmt(x.mins, 0)}</td><td>${fmt(x.restingV, 2)}</td><td>${fmt(x.crankV, 1)}</td><td>${fmt(x.avgRunV, 2)}</td><td>${fmt(x.warmMin, 1)}</td><td>${fmt(x.ltft, 1)}</td><td>${fmt(x.maxCoolant)}</td><td>${esc((x.codes || []).join(' '))}</td></tr>`).join('');
+  $('#tripTable').innerHTML = `<tr><th>Date</th><th>km</th><th>min</th><th>Rest V</th><th>Start V</th><th>Run V</th><th>Warm-up</th><th>Trim %</th><th>Max °C</th><th>Codes</th></tr>` + rows;
+}
+
+// ---------- UI wiring ----------
+$('#btnConnect').onclick = () => connect(false);
+$('#btnDemo').onclick = () => connect(true);
+$('#btnStop').onclick = () => disconnect();
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('sel', x === b));
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('sel', s.id === 'tab-' + b.dataset.tab));
+  if (b.dataset.tab === 'log') $('#log').textContent = logLines.join('\n');
+});
+$('#btnExport').onclick = () => {
+  const blob = new Blob([JSON.stringify(loadHistory(), null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'mazda3-trips.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#btnClear').onclick = () => { if (confirm('Delete all saved trips from this device? This cannot be undone.')) { storeHistory([]); renderTrends(); } };
+window.addEventListener('pagehide', () => saveTrip());
+renderTrends();
+</script>
+</body>
+</html>
